@@ -162,6 +162,18 @@ static void core_ratio_viewport()
 		h = ffbw / video.aspect_ratio;
 		w = ffbw;
 	}
+#ifdef VITA
+	/* 640x480 fitted to 960x544 is about 1.13x. Nearest filtering then
+	 * doubles some columns and not others, so the picture looks warped.
+	 * An integer multiple keeps every source pixel the same size. */
+	if (video.clip_w && video.clip_h) {
+		int scale = (int)(w / (float)video.clip_w);
+		if (scale < 1)
+			scale = 1;
+		w = (float)video.clip_w * scale;
+		h = (float)video.clip_h * scale;
+	}
+#endif
 
 	float x = (ffbw - w) / 2.0;
 	float y = (ffbh - h) / 2.0;

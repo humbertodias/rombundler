@@ -37,6 +37,9 @@ set_target_properties (rombundler PROPERTIES
   LINKER_LANGUAGE CXX
   POSITION_INDEPENDENT_CODE OFF
 )
+target_link_options (rombundler PRIVATE
+  "LINKER:${CMAKE_SOURCE_DIR}/src/platforms/vita/sce_gap.ld"
+)
 target_link_libraries (rombundler PRIVATE
   ${ROMBUNDLER_PLATFORM_LIBS}
   vitaGL
@@ -55,9 +58,11 @@ target_link_libraries (rombundler PRIVATE
   SceIme_stub
   SceKernelDmacMgr_stub
   SceLibKernel_stub
+  ScePower_stub
   ScePvf_stub
   SceSysmodule_stub
   SceTouch_stub
+  pthread
   stdc++
   m
 )
@@ -67,7 +72,7 @@ endif ()
 
 set (ROMBUNDLER_INSTALL_PLATFORM "PlayStation Vita")
 set (ROMBUNDLER_INSTALL_STEPS [=[Install ShaRKBR33D so `ur0:/data/libshacccg.suprx` exists. Copy `rombundler.vpk` to the Vita. In VitaShell highlight the VPK and press X to install. Title ID is `ROMBUNDLE`. START+SELECT returns to LiveArea.]=])
-set (ROMBUNDLER_INSTALL_DATA [=[See `vita.md` in this folder. Copy `config.ini` to `ux0:/data/rombundler/config.ini`. Point `rom=` at a file on `ux0:`. `core=` does not load a RetroArch `.self`. SRAM is `ux0:/data/rombundler/save.srm`. Errors: `ux0:/data/rombundler/error.log`.]=])
+set (ROMBUNDLER_INSTALL_DATA [=[See `vita.md` in this folder. Copy `config.ini` to `ux0:/data/rombundler/config.ini` and `options.ini` to `ux0:/data/rombundler/options.ini`. Point `rom=` at a file on `ux0:`. `core=` does not load a RetroArch `.self`. SRAM is `ux0:/data/rombundler/save.srm`. Errors: `ux0:/data/rombundler/error.log`.]=])
 set (ROMBUNDLER_INSTALL_LAYOUT [=[Static homebrew VPK: vitaGL GLSL (libshacccg) and `sceAudioOut`. No GLFW/OpenAL. No runtime `dlopen`.]=])
 
 set (VITA_APP0 "${CMAKE_SOURCE_DIR}/src/platforms/vita/app0")
@@ -101,6 +106,7 @@ vita_create_vpk (rombundler.vpk ${VITA_TITLEID} eboot.bin
   NAME "ROMBundler"
   FILE
     "${VITA_APP0}/config.ini" config.ini
+    "${VITA_APP0}/options.ini" options.ini
     "${VITA_APP0}/dummy.bin" dummy.bin
     "${VITA_SCE_SYS}/icon0.png" sce_sys/icon0.png
     "${VITA_SCE_SYS}/livearea/contents/bg.png" sce_sys/livearea/contents/bg.png
@@ -121,6 +127,7 @@ add_custom_target (rombundler-dist ALL
   COMMAND "${CMAKE_COMMAND}" -E copy "${VITA_VPK}" "${STAGE_DIR}/"
   COMMAND "${CMAKE_COMMAND}" -E copy "${VITA_VPK}" "${DIST_DIR}/rombundler.vpk"
   COMMAND "${CMAKE_COMMAND}" -E copy "${VITA_APP0}/config.ini" "${STAGE_DIR}/"
+  COMMAND "${CMAKE_COMMAND}" -E copy "${VITA_APP0}/options.ini" "${STAGE_DIR}/"
   COMMAND "${CMAKE_COMMAND}" -E copy "${CMAKE_BINARY_DIR}/INSTALL.md" "${STAGE_DIR}/"
   COMMAND "${CMAKE_COMMAND}" -E copy "${CMAKE_SOURCE_DIR}/README.md" "${STAGE_DIR}/"
   COMMAND "${CMAKE_COMMAND}" -E copy "${CMAKE_SOURCE_DIR}/doc/vita.md" "${STAGE_DIR}/"

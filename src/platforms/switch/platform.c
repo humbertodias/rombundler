@@ -240,6 +240,11 @@ const char *platform_srm_path(void)
 	return NX_APP_DIR "/save.srm";
 }
 
+const char *platform_core_directory(void)
+{
+	return ".";
+}
+
 void platform_prepare_core(const char *path)
 {
 	size_t n;

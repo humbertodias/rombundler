@@ -58,6 +58,11 @@ const char *platform_srm_path(void)
 	return "./save.srm";
 }
 
+const char *platform_core_directory(void)
+{
+	return ".";
+}
+
 void platform_prepare_core(const char *path)
 {
 	(void)path;

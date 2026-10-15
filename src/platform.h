@@ -17,6 +17,8 @@ void platform_fatal(const char *msg);
 void platform_debug(const char *msg);
 FILE *platform_fopen(const char *path, const char *mode);
 const char *platform_srm_path(void);
+/* Writable directory the libretro core may use for saves and system data. */
+const char *platform_core_directory(void);
 void platform_prepare_core(const char *path);
 int platform_gl_enable_texture_2d(void);
 int platform_use_glsl_shaders(void);

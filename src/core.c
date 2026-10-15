@@ -38,6 +38,7 @@ static struct {
 static struct retro_frame_time_callback runloop_frame_time;
 static retro_usec_t runloop_frame_time_last = 0;
 static bool support_no_game;
+static char core_last_log[1024];
 extern config g_cfg;
 
 static void core_log(enum retro_log_level level, const char *fmt, ...)
@@ -54,6 +55,7 @@ static void core_log(enum retro_log_level level, const char *fmt, ...)
 		return;
 
 	(void)levelstr;
+	snprintf(core_last_log, sizeof(core_last_log), "%s", buffer);
 	platform_debug(buffer);
 }
 
@@ -173,7 +175,7 @@ static bool core_environment(unsigned cmd, void *data)
 		case RETRO_ENVIRONMENT_GET_SYSTEM_DIRECTORY:
 		case RETRO_ENVIRONMENT_GET_SAVE_DIRECTORY:
 		case RETRO_ENVIRONMENT_GET_CORE_ASSETS_DIRECTORY:
-			*(const char **)data = ".";
+			*(const char **)data = platform_core_directory();
 		break;
 
 		default:
@@ -283,8 +285,12 @@ void core_load_game(const char *filename)
 	}
 
 	platform_debug("retro_load_game");
-	if (!core.retro_load_game(&info))
+	core_last_log[0] = '\0';
+	if (!core.retro_load_game(&info)) {
+		if (core_last_log[0])
+			die("The core failed to load the content.\n%s", core_last_log);
 		die("The core failed to load the content.");
+	}
 
 	core_started();
 }
