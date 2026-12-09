@@ -23,6 +23,10 @@ Extract `dist/ROMBundler-PS5-<core>-x86_64/rombundler-ps5-title.zip` so
 homebrew loader, for example `/data/homebrew/`. Keep executable permissions
 on `eboot.bin` and `sce_module/libc.prx`.
 
+The CI and CD workflows both build the PS5 demo. Manual CD runs provide the
+native title ZIP as a workflow artifact. GitHub releases publish the same ZIP
+as `ROMBundler-PS5-dummy-x86_64.zip`.
+
 The packaged ROM and config are in `/app0/data/`. For runtime overrides, use
 `/download0/rombundler.ini` and `/download0/options.ini`. Use an absolute
 `rom=` path in the config. SRAM and fatal errors are written to

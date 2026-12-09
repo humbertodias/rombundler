@@ -183,6 +183,14 @@ jobs:
       core: ${{ matrix.core == 'dummy' && '' || matrix.core }}
     secrets: inherit
 
+  ps5:
+    name: PS5
+    uses: ./.github/workflows/ps5.yml
+    permissions:
+      contents: write
+    with:
+      publish_release: ${{ github.event_name == 'release' }}
+
   wasm-cores:
     name: wasm ${{ matrix.core }}
     runs-on: ubuntu-24.04

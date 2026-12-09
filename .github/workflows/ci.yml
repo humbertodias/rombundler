@@ -20,6 +20,13 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  ps5:
+    name: PS5
+    if: ${{ github.event_name == 'push' || github.event_name == 'pull_request' }}
+    uses: ./.github/workflows/ps5.yml
+    permissions:
+      contents: read
+
   build:
     name: ${{ matrix.artifact }}
     runs-on: ${{ matrix.runner }}

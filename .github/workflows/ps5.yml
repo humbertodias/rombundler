@@ -1,0 +1,63 @@
+name: PS5
+
+on:
+  workflow_call:
+    inputs:
+      publish_release:
+        type: boolean
+        default: false
+
+jobs:
+  build:
+    name: Build native title
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build toolchain image
+        uses: docker/build-push-action@v6
+        with:
+          context: docker
+          file: docker/Dockerfile.ps5
+          tags: rombundler-ps5
+          load: true
+          provenance: false
+          platforms: linux/arm64
+          cache-from: type=gha,scope=rombundler-ps5
+          cache-to: type=gha,mode=max,scope=rombundler-ps5
+
+      - name: Build
+        env:
+          SKIP_DOCKER_BUILD: "1"
+        run: bash build.sh ps5
+
+      - name: Verify and name native title ZIP
+        run: |
+          set -euo pipefail
+          bundle=dist/ROMBundler-PS5-dummy-x86_64
+          unzip -tq "${bundle}/rombundler-ps5-title.zip"
+          cp "${bundle}/rombundler-ps5-title.zip" "${bundle}.zip"
+
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: ROMBundler-ps5-x86_64-dummy
+          path: dist/ROMBundler-PS5-dummy-x86_64.zip
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Release Asset
+        if: ${{ inputs.publish_release }}
+        uses: alexellis/upload-assets@0.4.1
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        with:
+          asset_paths: '["./dist/ROMBundler-PS5-dummy-x86_64.zip"]'
