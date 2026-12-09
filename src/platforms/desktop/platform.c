@@ -58,6 +58,11 @@ const char *platform_srm_path(void)
 	return "./save.srm";
 }
 
+const char *platform_core_directory(void)
+{
+	return ".";
+}
+
 void platform_prepare_core(const char *path)
 {
 	(void)path;
@@ -84,6 +89,11 @@ int platform_gl_entry_points_ok(void)
 		return 0;
 	if (platform_use_glsl_shaders() && (!glCreateShader || !glGenVertexArrays))
 		return 0;
+	return 1;
+}
+
+int platform_gl_packed_uploads(void)
+{
 	return 1;
 }
 

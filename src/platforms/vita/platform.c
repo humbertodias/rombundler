@@ -3,6 +3,7 @@
 #include <string.h>
 #include <strings.h>
 #include <stdint.h>
+#include <unistd.h>
 
 #include <psp2/apputil.h>
 #include <psp2/ctrl.h>
@@ -12,6 +13,7 @@
 #include <psp2/kernel/clib.h>
 #include <psp2/kernel/processmgr.h>
 #include <psp2/kernel/threadmgr.h>
+#include <psp2/power.h>
 #include <vitaGL.h>
 #include <vitashark.h>
 
@@ -27,6 +29,13 @@
 #define VITA_FB_H 544
 #define VITA_EXIT_COMBO_FRAMES 45
 
+/* Default newlib arena is 128 MiB. Zeebx keeps the module image and a
+ * contiguous 64 MiB guest heap here, then decodes the first frame's audio
+ * and pictures into the same arena. 208 MiB opened the window and still
+ * failed a 2 MiB allocation on that frame. 232 MiB is the extra room; the
+ * extended game budget is 256 MiB and vitaGL's pools sit outside this block. */
+unsigned int _newlib_heap_size_user = 232 * 1024 * 1024;
+
 static bool should_close = false;
 static bool window_ready = false;
 static SceCtrlData pad;
@@ -34,27 +43,39 @@ static int exit_combo_frames;
 
 static void ensure_app_dir(void)
 {
-	sceIoMkdir("ux0:/data", 0777);
-	sceIoMkdir(VITA_APP_DIR, 0777);
+	static const char *dirs[] = {
+		"ux0:/data",
+		VITA_APP_DIR,
+		VITA_APP_DIR "/zeebx",
+		VITA_APP_DIR "/zeebx/saves",
+		VITA_APP_DIR "/zeebx/cache",
+		VITA_APP_DIR "/zeebx/aparelho",
+		VITA_APP_DIR "/zeebx/aparelho/soundfonts",
+		VITA_APP_DIR "/zeebx/metadata",
+	};
+	unsigned i;
+
+	for (i = 0; i < sizeof(dirs) / sizeof(dirs[0]); i++)
+		sceIoMkdir(dirs[i], 0777);
 }
 
 static int write_error_log(const char *msg)
 {
 	SceUID fd;
-	char line[512];
-	int n;
+	size_t n;
 
 	ensure_app_dir();
 	if (!msg)
 		msg = "";
 	sceClibPrintf("ROMBundler: %s\n", msg);
-	n = snprintf(line, sizeof(line), "%s%s", msg, (msg[0] && msg[strlen(msg) - 1] != '\n') ? "\n" : "");
-	if (n < 0)
-		return 0;
 	fd = sceIoOpen(VITA_APP_DIR "/error.log", SCE_O_WRONLY | SCE_O_CREAT | SCE_O_TRUNC, 0777);
 	if (fd < 0)
 		return 0;
-	sceIoWrite(fd, line, (SceSize)strlen(line));
+	n = strlen(msg);
+	if (n)
+		sceIoWrite(fd, msg, (SceSize)n);
+	if (!n || msg[n - 1] != '\n')
+		sceIoWrite(fd, "\n", 1);
 	sceIoClose(fd);
 	sceIoSync("ux0:", 0);
 	return 1;
@@ -71,13 +92,33 @@ int platform_boot(struct config *cfg)
 	sceCtrlSetSamplingMode(SCE_CTRL_MODE_ANALOG_WIDE);
 	memset(&pad, 0, sizeof(pad));
 	exit_combo_frames = 0;
+	/* A homebrew bubble otherwise stays at 333 MHz. Zeebx is an ARM
+	 * interpreter plus a software rasterizer, so the extra clocks are the
+	 * whole speedup that does not change the picture. */
+	scePowerSetArmClockFrequency(444);
+	scePowerSetBusClockFrequency(222);
+	scePowerSetGpuClockFrequency(222);
+	scePowerSetGpuXbarClockFrequency(166);
+	sceKernelChangeThreadPriority(0, 64);
 
 	if (ini_parse(VITA_APP_DIR "/config.ini", cfg_handler, cfg) < 0 &&
 	    ini_parse("app0:/config.ini", cfg_handler, cfg) < 0)
 		return 0;
+	/* ux0 is read first and wins. The copy inside the VPK only fills keys
+	 * that file does not set. */
 	ini_parse(VITA_APP_DIR "/options.ini", opt_handler, NULL);
 	ini_parse("app0:/options.ini", opt_handler, NULL);
+	/* app0: is the bubble and is not a place for the core's cache. The
+	 * Zeebx staticlib creates its profile under the directory we report. */
+	ensure_app_dir();
+	chdir(VITA_APP_DIR);
 	return 1;
+}
+
+const char *platform_core_directory(void)
+{
+	ensure_app_dir();
+	return VITA_APP_DIR;
 }
 
 void platform_fatal(const char *msg)
@@ -150,6 +191,11 @@ int platform_has_audio(void)
 }
 
 int platform_gl_entry_points_ok(void)
+{
+	return 1;
+}
+
+int platform_gl_packed_uploads(void)
 {
 	return 1;
 }

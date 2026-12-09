@@ -24,6 +24,10 @@ Override config on `ux0:` (this file wins over the copy inside the VPK):
 
 `ux0:/data/rombundler/config.ini`
 
+Copy `options.ini` to the same folder. That file also wins over the copy inside the VPK:
+
+`ux0:/data/rombundler/options.ini`
+
 ```ini
 title = My Game
 core = dummy

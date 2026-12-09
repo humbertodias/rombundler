@@ -17,6 +17,8 @@ void platform_fatal(const char *msg);
 void platform_debug(const char *msg);
 FILE *platform_fopen(const char *path, const char *mode);
 const char *platform_srm_path(void);
+/* Writable directory the libretro core may use for saves and system data. */
+const char *platform_core_directory(void);
 void platform_prepare_core(const char *path);
 int platform_gl_enable_texture_2d(void);
 int platform_use_glsl_shaders(void);
@@ -26,6 +28,8 @@ int platform_has_audio(void);
 int platform_gl_entry_points_ok(void);
 
 int platform_gles(void);
+/* Non-zero when GL accepts packed 565/1555/BGRA uploads. Core profiles do not. */
+int platform_gl_packed_uploads(void);
 int platform_use_fbo(void);
 int platform_unpack_row_length(void);
 void platform_draw_immediate_quad(const float quad[16]);

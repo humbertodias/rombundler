@@ -38,6 +38,7 @@ static struct {
 static struct retro_frame_time_callback runloop_frame_time;
 static retro_usec_t runloop_frame_time_last = 0;
 static bool support_no_game;
+static char core_last_log[1024];
 extern config g_cfg;
 
 static void core_log(enum retro_log_level level, const char *fmt, ...)
@@ -53,8 +54,9 @@ static void core_log(enum retro_log_level level, const char *fmt, ...)
 	if (level == 0)
 		return;
 
-	fprintf(stderr, "[%s] %s", levelstr[level], buffer);
-	fflush(stderr);
+	(void)levelstr;
+	snprintf(core_last_log, sizeof(core_last_log), "%s", buffer);
+	platform_debug(buffer);
 }
 
 static retro_time_t get_time_usec()
@@ -66,6 +68,16 @@ static retro_time_t get_time_usec()
 
 static bool core_environment(unsigned cmd, void *data)
 {
+	static unsigned env_traced;
+
+	if (env_traced < 40) {
+		char line[48];
+
+		env_traced++;
+		snprintf(line, sizeof(line), "env %u", cmd);
+		platform_debug(line);
+	}
+
 	switch (cmd) {
 		case RETRO_ENVIRONMENT_SET_ROTATION: {
 			video_set_rotation(*(uintptr_t*)(data));
@@ -163,7 +175,7 @@ static bool core_environment(unsigned cmd, void *data)
 		case RETRO_ENVIRONMENT_GET_SYSTEM_DIRECTORY:
 		case RETRO_ENVIRONMENT_GET_SAVE_DIRECTORY:
 		case RETRO_ENVIRONMENT_GET_CORE_ASSETS_DIRECTORY:
-			*(const char **)data = ".";
+			*(const char **)data = platform_core_directory();
 		break;
 
 		default:
@@ -228,8 +240,11 @@ static void core_started(void)
 {
 	struct retro_system_av_info av = {0};
 
+	/* Open the window before another sdmc commit. Logging after the game
+	 * is loaded can block on the filesystem and leave the panel black. */
 	core.retro_get_system_av_info(&av);
 	video_configure(&av.geometry);
+	platform_debug("presented");
 	rb_audio_init(av.timing.sample_rate);
 	if (g_cfg.port0) core.retro_set_controller_port_device(0, g_cfg.port0);
 	if (g_cfg.port1) core.retro_set_controller_port_device(1, g_cfg.port1);
@@ -269,8 +284,13 @@ void core_load_game(const char *filename)
 			die("The core could not read the file.");
 	}
 
-	if (!core.retro_load_game(&info))
+	platform_debug("retro_load_game");
+	core_last_log[0] = '\0';
+	if (!core.retro_load_game(&info)) {
+		if (core_last_log[0])
+			die("The core failed to load the content.\n%s", core_last_log);
 		die("The core failed to load the content.");
+	}
 
 	core_started();
 }

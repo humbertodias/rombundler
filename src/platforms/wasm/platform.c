@@ -60,6 +60,11 @@ const char *platform_srm_path(void)
 	return "/save.srm";
 }
 
+const char *platform_core_directory(void)
+{
+	return ".";
+}
+
 void platform_prepare_core(const char *path)
 {
 	size_t n;
@@ -147,6 +152,11 @@ int platform_has_audio(void)
 }
 
 int platform_gl_entry_points_ok(void)
+{
+	return 1;
+}
+
+int platform_gl_packed_uploads(void)
 {
 	return 1;
 }
