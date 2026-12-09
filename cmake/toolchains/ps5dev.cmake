@@ -1,0 +1,13 @@
+set (PS5_PAYLOAD_SDK "$ENV{PS5_PAYLOAD_SDK}" CACHE PATH "PS5 payload SDK directory")
+if (NOT PS5_PAYLOAD_SDK)
+  set (PS5_PAYLOAD_SDK "/opt/ps5-payload-sdk")
+endif ()
+if (NOT EXISTS "${PS5_PAYLOAD_SDK}/toolchain/prospero.cmake")
+  message (FATAL_ERROR "Set PS5_PAYLOAD_SDK to the PS5 payload SDK directory")
+endif ()
+
+set (ENV{PS5_PAYLOAD_SDK} "${PS5_PAYLOAD_SDK}")
+include ("${PS5_PAYLOAD_SDK}/toolchain/prospero.cmake")
+set (CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
+set (CMAKE_SKIP_RPATH TRUE)
+set (ROMBUNDLER_PS5 ON)

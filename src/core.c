@@ -80,7 +80,7 @@ static bool core_environment(unsigned cmd, void *data)
 
 	switch (cmd) {
 		case RETRO_ENVIRONMENT_SET_ROTATION: {
-			video_set_rotation(*(uintptr_t*)(data));
+			video_set_rotation(*(const unsigned *)data);
 		}
 		break;
 		case RETRO_ENVIRONMENT_GET_LOG_INTERFACE: {
@@ -147,16 +147,24 @@ static bool core_environment(unsigned cmd, void *data)
 		}
 		break;
 		case RETRO_ENVIRONMENT_GET_PREFERRED_HW_RENDER: {
+#ifdef ROMBUNDLER_SOFTWARE_VIDEO
+			*(unsigned *)data = RETRO_HW_CONTEXT_NONE;
+#else
 			// printf("RETRO_ENVIRONMENT_GET_PREFERRED_HW_RENDER: RETRO_HW_CONTEXT_OPENGL\n");
 			*(unsigned *)data = RETRO_HW_CONTEXT_OPENGL;
+#endif
 		}
 		break;
 		case RETRO_ENVIRONMENT_SET_HW_RENDER: {
+#ifdef ROMBUNDLER_SOFTWARE_VIDEO
+			return false;
+#else
 			struct retro_hw_render_callback *hw = (struct retro_hw_render_callback*)data;
 			hw->get_current_framebuffer = video_get_current_framebuffer;
 			hw->get_proc_address = (retro_hw_get_proc_address_t)platform_get_proc_address;
 			video_set_hw(*hw);
 			// printf("RETRO_ENVIRONMENT_SET_HW_RENDER: %d\n", hw->context_type);
+#endif
 		}
 		break;
 		case RETRO_ENVIRONMENT_SET_VARIABLES: {
@@ -173,6 +181,10 @@ static bool core_environment(unsigned cmd, void *data)
 		}
 		break;
 		case RETRO_ENVIRONMENT_GET_SYSTEM_DIRECTORY:
+#ifdef ROMBUNDLER_PS5
+			*(const char **)data = ps5_system_directory();
+		break;
+#endif
 		case RETRO_ENVIRONMENT_GET_SAVE_DIRECTORY:
 		case RETRO_ENVIRONMENT_GET_CORE_ASSETS_DIRECTORY:
 			*(const char **)data = platform_core_directory();
@@ -258,11 +270,15 @@ void core_load_game(const char *filename)
 	struct retro_game_info info = { filename, 0 };
 	FILE *file;
 
+	core_last_log[0] = '\0';
 	if (!filename || !filename[0]) {
-		if (!core.retro_load_game(NULL))
+		if (!core.retro_load_game(NULL)) {
+			if (core_last_log[0])
+				die("The core failed to start without a ROM.\n%s", core_last_log);
 			die(support_no_game
 				? "The core failed to start without a ROM."
 				: "This core needs a ROM.");
+		}
 		core_started();
 		return;
 	}
@@ -285,7 +301,6 @@ void core_load_game(const char *filename)
 	}
 
 	platform_debug("retro_load_game");
-	core_last_log[0] = '\0';
 	if (!core.retro_load_game(&info)) {
 		if (core_last_log[0])
 			die("The core failed to load the content.\n%s", core_last_log);

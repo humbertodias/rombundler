@@ -10,6 +10,7 @@
 #   bash build.sh switch --fetch-core genesis_plus_gx
 #   bash build.sh switch --fetch-core genesis
 #   bash build.sh vita /path/to/core_libretro.a
+#   bash build.sh ps5 --core /path/to/core_libretro.a --rom /path/to/game.rom
 #   bash build.sh wasm /path/to/core_libretro.a
 #   bash build.sh wasm --fetch-core genesis --rom /path/to/game.md
 #   bash build.sh wasm --loader
@@ -28,9 +29,9 @@ cd "${ROOT}"
 # shellcheck disable=SC1091
 source "${ROOT}/cores.sh"
 
-USAGE="usage: $0 linux|windows|switch|vita|wasm [shell|sdk] [--core core.a] [--fetch-core name] [--rom file]
+USAGE="usage: $0 linux|windows|switch|vita|ps5|wasm [shell|sdk] [--core core.a] [--fetch-core name] [--rom file]
        $0 macos [x86_64|arm64] [shell|sdk]
-       $0 switch|vita|wasm /path/to/core_libretro.a
+       $0 switch|vita|ps5|wasm /path/to/core_libretro.a
        $0 switch|vita|wasm --fetch-core genesis_plus_gx
        $0 wasm --fetch-core genesis --rom game.md
        $0 wasm --loader
@@ -50,7 +51,7 @@ if [[ "${PLATFORM}" == *-* ]]; then
 fi
 
 case "${PLATFORM}" in
-  linux|windows|macos|switch|vita|wasm) ;;
+  linux|windows|macos|switch|vita|ps5|wasm) ;;
   *)
     echo "${USAGE}" >&2
     exit 1
@@ -62,7 +63,11 @@ MAC_ARCH=""
 CORE_LIBRARY="${ROMBUNDLER_CORE_LIBRARY:-}"
 FETCH_CORE=""
 CORE_NAME="${ROMBUNDLER_CORE_NAME:-dummy}"
-WASM_ROM="${ROMBUNDLER_WASM_ROM:-}"
+ROM_FILE=""
+case "${PLATFORM}" in
+  wasm) ROM_FILE="${ROMBUNDLER_WASM_ROM:-}" ;;
+  ps5) ROM_FILE="${ROMBUNDLER_PS5_ROM:-}" ;;
+esac
 WASM_LOADER=0
 SIDE_MODULE=""
 
@@ -114,15 +119,15 @@ while [[ $# -gt 0 ]]; do
       shift
       ;;
     --rom)
-      WASM_ROM="${2:-}"
-      if [[ -z "${WASM_ROM}" ]]; then
+      ROM_FILE="${2:-}"
+      if [[ -z "${ROM_FILE}" ]]; then
         echo "${USAGE}" >&2
         exit 1
       fi
       shift 2
       ;;
     --rom=*)
-      WASM_ROM="${1#--rom=}"
+      ROM_FILE="${1#--rom=}"
       shift
       ;;
     --loader)
@@ -189,7 +194,7 @@ if [[ "${WASM_LOADER}" -eq 1 || -n "${SIDE_MODULE}" ]]; then
 fi
 
 if [[ "${WASM_LOADER}" -eq 1 ]]; then
-  if [[ -n "${FETCH_CORE}" || -n "${CORE_LIBRARY}" || -n "${WASM_ROM}" ]]; then
+  if [[ -n "${FETCH_CORE}" || -n "${CORE_LIBRARY}" || -n "${ROM_FILE}" ]]; then
     echo "--loader does not bake a core or a ROM (drop both on the page)" >&2
     exit 1
   fi
@@ -204,16 +209,16 @@ if [[ -n "${SIDE_MODULE}" ]]; then
   SIDE_MODULE="$(cd "$(dirname "${SIDE_MODULE}")" && pwd)/$(basename "${SIDE_MODULE}")"
 fi
 
-if [[ -n "${WASM_ROM}" ]]; then
-  if [[ "${PLATFORM}" != "wasm" ]]; then
-    echo "--rom is only supported for the wasm port" >&2
+if [[ -n "${ROM_FILE}" ]]; then
+  if [[ "${PLATFORM}" != "wasm" && "${PLATFORM}" != "ps5" ]]; then
+    echo "--rom is only supported for the wasm and ps5 ports" >&2
     exit 1
   fi
-  if [[ ! -f "${WASM_ROM}" ]]; then
-    echo "ROM not found: ${WASM_ROM}" >&2
+  if [[ ! -f "${ROM_FILE}" ]]; then
+    echo "ROM not found: ${ROM_FILE}" >&2
     exit 1
   fi
-  WASM_ROM="$(cd "$(dirname "${WASM_ROM}")" && pwd)/$(basename "${WASM_ROM}")"
+  ROM_FILE="$(cd "$(dirname "${ROM_FILE}")" && pwd)/$(basename "${ROM_FILE}")"
 fi
 
 if ! command -v docker >/dev/null 2>&1; then
@@ -222,6 +227,9 @@ if ! command -v docker >/dev/null 2>&1; then
 fi
 
 IMAGE="rombundler-${PLATFORM}"
+if [[ "${PLATFORM}" == "ps5" ]]; then
+  IMAGE="${ROMBUNDLER_PS5_IMAGE:-${IMAGE}}"
+fi
 DOCKER_PLATFORM=()
 if [[ "${PLATFORM}" == "switch" || "${PLATFORM}" == "wasm" ]]; then
   # Host tools / official images are x86_64
@@ -272,6 +280,7 @@ fi
 
 DOCKER_MOUNTS=(-v "${ROOT}:/src")
 CORE_CMAKE_PATH=""
+PS5_CORE_PACKAGE=""
 ROM_CMAKE_PATH=""
 
 if [[ -n "${CORE_LIBRARY}" ]]; then
@@ -290,7 +299,16 @@ if [[ -n "${CORE_LIBRARY}" ]]; then
     CORE_NAME="$(core_label_from "${CORE_LIBRARY}")"
   fi
   CORE_ABS="$(cd "$(dirname "${CORE_LIBRARY}")" && pwd)/$(basename "${CORE_LIBRARY}")"
-  if [[ "${CORE_ABS}" == "${ROOT}/"* ]]; then
+  if [[ "${PLATFORM}" == "ps5" && "$(basename "$(dirname "${CORE_ABS}")")" == "cores" ]]; then
+    PACKAGE_ROOT="$(dirname "$(dirname "${CORE_ABS}")")"
+    if [[ -d "${PACKAGE_ROOT}/system" ]]; then
+      PS5_CORE_PACKAGE="/core-package"
+      DOCKER_MOUNTS+=(-v "${PACKAGE_ROOT}:${PS5_CORE_PACKAGE}:ro")
+    fi
+  fi
+  if [[ -n "${PS5_CORE_PACKAGE}" ]]; then
+    CORE_CMAKE_PATH="${PS5_CORE_PACKAGE}/cores/$(basename "${CORE_ABS}")"
+  elif [[ "${CORE_ABS}" == "${ROOT}/"* ]]; then
     CORE_CMAKE_PATH="/src/${CORE_ABS#"${ROOT}"/}"
   else
     CORE_CMAKE_PATH="/core/$(basename "${CORE_ABS}")"
@@ -298,12 +316,12 @@ if [[ -n "${CORE_LIBRARY}" ]]; then
   fi
 fi
 
-if [[ -n "${WASM_ROM}" ]]; then
-  if [[ "${WASM_ROM}" == "${ROOT}/"* ]]; then
-    ROM_CMAKE_PATH="/src/${WASM_ROM#"${ROOT}"/}"
+if [[ -n "${ROM_FILE}" ]]; then
+  if [[ "${ROM_FILE}" == "${ROOT}/"* ]]; then
+    ROM_CMAKE_PATH="/src/${ROM_FILE#"${ROOT}"/}"
   else
-    ROM_CMAKE_PATH="/rom/$(basename "${WASM_ROM}")"
-    DOCKER_MOUNTS+=(-v "${WASM_ROM}:${ROM_CMAKE_PATH}:ro")
+    ROM_CMAKE_PATH="/rom/$(basename "${ROM_FILE}")"
+    DOCKER_MOUNTS+=(-v "${ROM_FILE}:${ROM_CMAKE_PATH}:ro")
   fi
 fi
 
@@ -373,7 +391,9 @@ fi
 
 CMAKE_ROM_ARGS=()
 CMAKE_WASM_ARGS=()
-if [[ "${PLATFORM}" == "wasm" ]]; then
+if [[ "${PLATFORM}" == "ps5" ]]; then
+  CMAKE_ROM_ARGS=(-DROMBUNDLER_PS5_ROM="${ROM_CMAKE_PATH}" -DROMBUNDLER_PS5_CORE_PACKAGE="${PS5_CORE_PACKAGE}")
+elif [[ "${PLATFORM}" == "wasm" ]]; then
   if [[ -n "${ROM_CMAKE_PATH}" ]]; then
     CMAKE_ROM_ARGS=(-DROMBUNDLER_WASM_ROM="${ROM_CMAKE_PATH}")
   else

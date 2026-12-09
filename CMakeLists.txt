@@ -9,7 +9,11 @@ set (ROMBUNDLER_CORE_NAME "dummy" CACHE STRING "Core label in dist folder names"
 
 include ("${CMAKE_SOURCE_DIR}/cmake/Package.cmake")
 
-if (NINTENDO_SWITCH)
+if (ROMBUNDLER_PS5)
+  set (ROMBUNDLER_PORT_OS "PS5")
+  set (ROMBUNDLER_ARCH "x86_64")
+  set (ROMBUNDLER_PLATFORM_FILE "${CMAKE_SOURCE_DIR}/cmake/platforms/PlayStation5.cmake")
+elseif (NINTENDO_SWITCH)
   set (ROMBUNDLER_PORT_OS "Switch")
   set (ROMBUNDLER_ARCH "aarch64")
   set (ROMBUNDLER_PLATFORM_FILE "${CMAKE_SOURCE_DIR}/cmake/platforms/NintendoSwitch.cmake")

@@ -1,0 +1,29 @@
+# PlayStation 5
+
+`bash build.sh ps5` creates a native homebrew title for x86_64 using the
+same SDK and ProsperoStore tooling as BennuGD64. With no arguments, the
+bundled test core draws moving color bars.
+
+```sh
+bash build.sh ps5 --core /path/to/core_libretro.a --rom /path/to/game.rom
+```
+
+Use a PS5-compatible static libretro archive built with position-independent
+code and a software renderer. The port uses nearest-neighbor scaling with
+aspect ratio and rotation, stereo audio and one DualSense. Touch pad maps to
+Select. Hold Options and press the touch pad to exit and save SRAM.
+
+For a libretro package with a `cores/` and a `system/` directory, pass the
+archive under `cores/`. The build bundles `system/` as `/app0/system/` and
+reports that path to the core. For example, the HAMOOPI package starts from its
+bundled `system/hamoopi/SETUP.lua` with no `--rom` argument.
+
+Extract `dist/ROMBundler-PS5-<core>-x86_64/rombundler-ps5-title.zip` so
+`PPSA62451/` is directly inside the directory scanned by your native
+homebrew loader, for example `/data/homebrew/`. Keep executable permissions
+on `eboot.bin` and `sce_module/libc.prx`.
+
+The packaged ROM and config are in `/app0/data/`. For runtime overrides, use
+`/download0/rombundler.ini` and `/download0/options.ini`. Use an absolute
+`rom=` path in the config. SRAM and fatal errors are written to
+`/download0/save.srm` and `/download0/rombundler-error.log`.

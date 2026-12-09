@@ -7,6 +7,7 @@ Ports live in separate Docker images. Only [Docker](https://www.docker.com/get-s
 - **Desktop:** GLFW 3 and OpenAL (fetched by CMake), OpenGL 2.1
 - **Switch:** libnx + switch-mesa (OpenGL 4.3 / EGL), libnx `audout`
 - **Vita:** vitasdk + vitaGL / GLSL ES, `sceAudioOut`
+- **PS5:** ps5-payload-sdk and ProsperoStore native title tools, VideoOut and AudioOut
 - **WASM:** Emscripten (GLFW3, WebGL2 / GLES3, OpenAL)
 
 ## Docker builds
@@ -22,6 +23,8 @@ bash build.sh switch --fetch-core genesis_plus_gx
 bash build.sh switch --fetch-core genesis
 bash build.sh vita
 bash build.sh vita --fetch-core genesis
+bash build.sh ps5
+bash build.sh ps5 --core /path/to/ps5_libretro.a --rom /path/to/game.rom
 bash build.sh wasm
 bash build.sh wasm --loader
 bash build.sh wasm --side-module core_libretro.a
@@ -31,7 +34,7 @@ bash build.sh wasm --fetch-core genesis --rom game.md
 
 `--fetch-core` (switch / vita / wasm only) runs [`cores.sh`](cores.sh) in the same image, then links the resulting `.a` / `.bc` into ROMBundler. Pass a **name** from [`cores.env`](cores.env) (case-insensitive — prefer lowercase). Or pass an existing archive path / `--core` as before. WASM also accepts `--rom` to preload a game into the Emscripten FS (required for Genesis — it will not run on `/dummy.bin`). `bash build.sh wasm --loader` is the GitHub Pages page: it does not bake a core or a ROM. `bash build.sh wasm --side-module core.a` writes `dist/<core>.wasm`, a side module that page can load.
 
-Each command runs `cmake --preset` inside the image (`linux`, `windows`, `macos-x86_64`, `macos-arm64`, `switch`, `vita`, `wasm`). Desktop links GLFW and OpenAL-Soft statically. Switch and Vita have no GLFW/OpenAL. WASM uses Emscripten ports. Output is the folder `dist/ROMBundler-<port>-<core>-<arch>/` (`core` is `dummy` unless you pass `--fetch-core` / a `.a`). The git version is not part of the name, and the build does not write a zip.
+Each command runs `cmake --preset` inside the corresponding toolchain image. Desktop links GLFW and OpenAL-Soft statically. WASM uses Emscripten ports. Output is the folder `dist/ROMBundler-<port>-<core>-<arch>/` (`core` defaults to `dummy`). The PS5 build writes `rombundler-ps5-title.zip` in that folder. If the BennuGD64 toolchain image is already installed, reuse it with `SKIP_DOCKER_BUILD=1 ROMBUNDLER_PS5_IMAGE=bennugd64-ps5 bash build.sh ps5`.
 
 ### Toolchain shell
 
@@ -43,6 +46,7 @@ bash build.sh windows shell
 bash build.sh macos shell
 bash build.sh switch shell
 bash build.sh vita shell
+bash build.sh ps5 shell
 bash build.sh wasm shell
 ```
 
@@ -61,7 +65,7 @@ cmake --preset linux    # or macos on Darwin, wasm with emsdk, etc.
 cmake --build --preset linux
 ```
 
-Static cores (Switch / Vita / WASM):
+Static cores (Switch / Vita / PS5 / WASM):
 
 ```shell
 cmake --preset switch -DROMBUNDLER_CORE_LIBRARY=/path/to/core.a
@@ -90,4 +94,4 @@ CI: [`.github/workflows/cores.yml`](.github/workflows/cores.yml) — on **workfl
 
 CD ([`.github/workflows/cd.yml`](.github/workflows/cd.yml)): on **workflow_dispatch**, same core dropdown (`dummy` pre-selected = bundled bars; `all` = one CI matrix entry per `cores.env` name). GitHub **release** still publishes with the dummy core by default, and also builds droppable WASM side modules for `genesis_plus_gx` and `snes9x2010`.
 
-Per-port notes: [doc/desktop.md](doc/desktop.md), [doc/switch.md](doc/switch.md), [doc/vita.md](doc/vita.md), [doc/wasm.md](doc/wasm.md).
+Per-port notes: [doc/desktop.md](doc/desktop.md), [doc/switch.md](doc/switch.md), [doc/vita.md](doc/vita.md), [doc/ps5.md](doc/ps5.md), [doc/wasm.md](doc/wasm.md).
