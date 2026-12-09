@@ -12,6 +12,11 @@
 #include "libretro.h"
 #include "platform.h"
 
+#ifdef ROMBUNDLER_PS5
+#include <ctype.h>
+#include <sys/stat.h>
+#endif
+
 #if defined(__EMSCRIPTEN__) && defined(ROMBUNDLER_WASM_DYNAMIC)
 #include <zlib.h>
 #endif
@@ -132,6 +137,50 @@ RB_KEEP char *filestream_gets(RFILE *stream, char *s, size_t len)
 		return NULL;
 	return fgets(s, (int)len, stream);
 }
+
+#ifdef ROMBUNDLER_PS5
+/* Portable static cores can leave these libretro-common helpers to the frontend. */
+__attribute__((weak)) void path_vfs_init(const struct retro_vfs_interface_info *vfs_info)
+{
+	(void)vfs_info;
+}
+
+__attribute__((weak)) bool path_is_valid(const char *path)
+{
+	struct stat info;
+	return path && *path && stat(path, &info) == 0;
+}
+
+__attribute__((weak)) bool filestream_exists(const char *path)
+{
+	struct stat info;
+	return path && *path && stat(path, &info) == 0 && S_ISREG(info.st_mode);
+}
+
+__attribute__((weak)) int64_t filestream_get_size(RFILE *stream)
+{
+	int64_t offset = rftell(stream);
+	if (offset < 0 || rfseek(stream, 0, SEEK_END) != 0)
+		return -1;
+	int64_t size = rftell(stream);
+	return rfseek(stream, offset, SEEK_SET) == 0 ? size : -1;
+}
+
+__attribute__((weak)) char *string_trim_whitespace(char *text)
+{
+	if (!text)
+		return NULL;
+	const char *start = text;
+	while (isspace((unsigned char)*start))
+		start++;
+	size_t length = strlen(start);
+	while (length && isspace((unsigned char)start[length - 1]))
+		length--;
+	memmove(text, start, length);
+	text[length] = '\0';
+	return text;
+}
+#endif
 
 RB_KEEP size_t strlcpy_retro__(char *dest, const char *source, size_t size)
 {

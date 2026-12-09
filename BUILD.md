@@ -24,6 +24,7 @@ bash build.sh switch --fetch-core genesis
 bash build.sh vita
 bash build.sh vita --fetch-core genesis
 bash build.sh ps5
+bash build.sh ps5 --fetch-core hamoopi
 bash build.sh ps5 --core /path/to/ps5_libretro.a --rom /path/to/game.rom
 bash build.sh wasm
 bash build.sh wasm --loader
@@ -32,7 +33,7 @@ bash build.sh wasm --fetch-core genesis_plus_gx
 bash build.sh wasm --fetch-core genesis --rom game.md
 ```
 
-`--fetch-core` (switch / vita / wasm only) runs [`cores.sh`](cores.sh) in the same image, then links the resulting `.a` / `.bc` into ROMBundler. Pass a **name** from [`cores.env`](cores.env) (case-insensitive — prefer lowercase). Or pass an existing archive path / `--core` as before. WASM also accepts `--rom` to preload a game into the Emscripten FS (required for Genesis — it will not run on `/dummy.bin`). `bash build.sh wasm --loader` is the GitHub Pages page: it does not bake a core or a ROM. `bash build.sh wasm --side-module core.a` writes `dist/<core>.wasm`, a side module that page can load.
+`--fetch-core` (Switch, Vita, PS5, and WASM) runs [`cores.sh`](cores.sh) in the same image, then links the resulting `.a` / `.bc` into ROMBundler. Pass a **name** from [`cores.env`](cores.env) (case-insensitive — prefer lowercase). Or pass an existing archive path / `--core` as before. WASM also accepts `--rom` to preload a game into the Emscripten FS (required for Genesis — it will not run on `/dummy.bin`). `bash build.sh wasm --loader` is the GitHub Pages page: it does not bake a core or a ROM. `bash build.sh wasm --side-module core.a` writes `dist/<core>.wasm`, a side module that page can load.
 
 Each command runs `cmake --preset` inside the corresponding toolchain image. Desktop links GLFW and OpenAL-Soft statically. WASM uses Emscripten ports. Output is the folder `dist/ROMBundler-<port>-<core>-<arch>/` (`core` defaults to `dummy`). The PS5 build writes `rombundler-ps5-title.zip` in that folder. If the BennuGD64 toolchain image is already installed, reuse it with `SKIP_DOCKER_BUILD=1 ROMBUNDLER_PS5_IMAGE=bennugd64-ps5 bash build.sh ps5`.
 

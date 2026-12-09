@@ -11,6 +11,7 @@
 #   bash build.sh switch --fetch-core genesis
 #   bash build.sh vita /path/to/core_libretro.a
 #   bash build.sh ps5 --core /path/to/core_libretro.a --rom /path/to/game.rom
+#   bash build.sh ps5 --fetch-core hamoopi
 #   bash build.sh wasm /path/to/core_libretro.a
 #   bash build.sh wasm --fetch-core genesis --rom /path/to/game.md
 #   bash build.sh wasm --loader
@@ -33,6 +34,7 @@ USAGE="usage: $0 linux|windows|switch|vita|ps5|wasm [shell|sdk] [--core core.a] 
        $0 macos [x86_64|arm64] [shell|sdk]
        $0 switch|vita|ps5|wasm /path/to/core_libretro.a
        $0 switch|vita|wasm --fetch-core genesis_plus_gx
+       $0 ps5 --fetch-core hamoopi
        $0 wasm --fetch-core genesis --rom game.md
        $0 wasm --loader
        $0 wasm --side-module core_libretro.a
@@ -168,9 +170,9 @@ done
 
 if [[ -n "${FETCH_CORE}" ]]; then
   case "${PLATFORM}" in
-    switch|vita|wasm) ;;
+    switch|vita|ps5|wasm) ;;
     *)
-      echo "--fetch-core only works with switch|vita|wasm" >&2
+      echo "--fetch-core only works with switch|vita|ps5|wasm" >&2
       exit 1
       ;;
   esac
@@ -255,22 +257,23 @@ if [[ -n "${FETCH_CORE}" ]]; then
   echo "fetch-core: ${FETCH_CORE}"
   CORE_NAME="$(core_label_from "${FETCH_CORE}")"
   SKIP_DOCKER_BUILD=1 bash "${ROOT}/cores.sh" "${PLATFORM}" "${FETCH_CORE}"
+  CORE_ARTIFACT_DIR="${ROOT}/$(core_archive_dir "${PLATFORM}" "${FETCH_CORE}")"
   # Prefer real archives; normalize any leftover misnamed *.bc from older builds.
   shopt -s nullglob
-  for _bc in "${ROOT}/cores/${PLATFORM}"/*_libretro*.bc; do
+  for _bc in "${CORE_ARTIFACT_DIR}"/*_libretro*.bc; do
     if [[ "$(head -c 7 "${_bc}" 2>/dev/null || true)" == '!<arch>' ]]; then
       _fa="${_bc%.bc}.a"
       cp -f "${_bc}" "${_fa}"
       rm -f "${_bc}"
     fi
   done
-  _arts=("${ROOT}/cores/${PLATFORM}"/*_libretro*.a)
+  _arts=("${CORE_ARTIFACT_DIR}"/*_libretro*.a)
   if [[ ${#_arts[@]} -eq 0 ]]; then
-    _arts=("${ROOT}/cores/${PLATFORM}"/*_libretro*.bc)
+    _arts=("${CORE_ARTIFACT_DIR}"/*_libretro*.bc)
   fi
   shopt -u nullglob
   if [[ ${#_arts[@]} -eq 0 ]]; then
-    echo "cores.sh produced no archive under cores/${PLATFORM}/" >&2
+    echo "cores.sh produced no archive under ${CORE_ARTIFACT_DIR}/" >&2
     exit 1
   fi
   # Newest mtime wins if several cores were built earlier.
@@ -295,7 +298,7 @@ if [[ -n "${CORE_LIBRARY}" ]]; then
     echo "renamed ar-as-bc core to ${_fixed}"
     CORE_LIBRARY="${_fixed}"
   fi
-  if [[ -z "${FETCH_CORE}" ]]; then
+  if [[ -z "${FETCH_CORE}" || "${PLATFORM}" == "ps5" ]]; then
     CORE_NAME="$(core_label_from "${CORE_LIBRARY}")"
   fi
   CORE_ABS="$(cd "$(dirname "${CORE_LIBRARY}")" && pwd)/$(basename "${CORE_LIBRARY}")"

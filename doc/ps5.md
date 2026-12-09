@@ -8,6 +8,11 @@ bundled test core draws moving color bars.
 bash build.sh ps5 --core /path/to/core_libretro.a --rom /path/to/game.rom
 ```
 
+To build HAMOOPI from source and bundle its assets, run `bash build.sh ps5
+--fetch-core hamoopi`. Use `bash cores.sh ps5 hamoopi` to build just the
+libretro package. Its archive is at
+`cores/ps5/hamoopi/cores/hamoopi_libretro.a`.
+
 Use a PS5-compatible static libretro archive built with position-independent
 code and a software renderer. The port uses nearest-neighbor scaling with
 aspect ratio and rotation, stereo audio and one DualSense. Touch pad maps to
