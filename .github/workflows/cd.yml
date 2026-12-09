@@ -9,7 +9,7 @@ on:
         description: "Libretro core (dummy = color bars; all = every name in cores.env)"
         type: choice
         required: true
-        default: zeebx
+        default: hamoopi
         options:
           - dummy
           - all
@@ -64,6 +64,7 @@ on:
           - gpsp
           - gw
           - hatari
+          - hamoopi
           - jaguar
           - lr_dosbox
           - lua
