@@ -7,6 +7,17 @@ name: Cores
 on:
   workflow_dispatch:
     inputs:
+      platform:
+        description: Build platform
+        type: choice
+        required: true
+        default: all
+        options:
+          - all
+          - switch
+          - vita
+          - ps5
+          - wasm
       core:
         description: "Libretro core (dummy = skip; all = every name in cores.env)"
         type: choice
@@ -140,7 +151,7 @@ on:
       - .github/workflows/build-cores.yml
 
 concurrency:
-  group: cores-${{ github.workflow }}-${{ github.ref }}
+  group: cores-${{ github.workflow }}-${{ github.ref }}-${{ inputs.platform || 'all' }}-${{ inputs.core || 'dummy' }}
   cancel-in-progress: true
 
 jobs:
@@ -148,7 +159,7 @@ jobs:
     name: Plan cores
     runs-on: ubuntu-24.04
     outputs:
-      cores: ${{ steps.set.outputs.cores }}
+      ports: ${{ steps.supported.outputs.ports }}
       switch: ${{ steps.supported.outputs.switch }}
       vita: ${{ steps.supported.outputs.vita }}
       ps5: ${{ steps.supported.outputs.ps5 }}
@@ -162,7 +173,7 @@ jobs:
           CORE_INPUT: ${{ inputs.core || 'dummy' }}
         run: |
           set -euo pipefail
-          # Default push smoke list. The PS5 job uses FCEUmm.
+          # Default push smoke list.
           if [[ "$EVENT_NAME" == "push" ]]; then
             echo 'cores=["genesis_plus_gx", "snes9x2010"]' >> "$GITHUB_OUTPUT"
           elif [[ "$CORE_INPUT" == "dummy" ]]; then
@@ -193,11 +204,25 @@ jobs:
         id: supported
         env:
           CORES: ${{ steps.set.outputs.cores }}
+          EVENT_NAME: ${{ github.event_name }}
+          PLATFORM: ${{ inputs.platform || 'all' }}
         run: |
           set -euo pipefail
           source ./cores.sh
+          case "$PLATFORM" in
+            all|switch|vita|ps5|wasm) ;;
+            *) echo "Unknown core build platform: $PLATFORM" >&2; exit 1 ;;
+          esac
+
           requested="$(jq -r '.[]' <<< "$CORES")"
+          ports=()
           for port in switch vita ps5 wasm; do
+            [[ "$PLATFORM" == "all" || "$PLATFORM" == "$port" ]] || continue
+            port_cores="$requested"
+            if [[ "$EVENT_NAME" == "push" && "$port" == "ps5" ]]; then
+              port_cores=fceumm
+            fi
+
             supported=()
             while IFS= read -r core; do
               [[ -n "$core" ]] || continue
@@ -206,21 +231,24 @@ jobs:
               else
                 echo "Skipping $core on $port (no libretro build)"
               fi
-            done <<< "$requested"
+            done <<< "$port_cores"
+            [[ ${#supported[@]} -gt 0 ]] || continue
+            ports+=("$port")
             matrix="$(printf '%s\n' "${supported[@]}" | jq -Rsc 'split("\n") | map(select(length > 0))')"
             printf '%s=%s\n' "$port" "$matrix" >> "$GITHUB_OUTPUT"
           done
+          ports_json="$(printf '%s\n' "${ports[@]}" | jq -Rsc 'split("\n") | map(select(length > 0))')"
+          printf 'ports=%s\n' "$ports_json" >> "$GITHUB_OUTPUT"
 
   build:
     name: ${{ matrix.port }}
     needs: plan
-    if: needs.plan.outputs.cores != '[]'
+    if: needs.plan.outputs.ports != '[]'
     strategy:
       fail-fast: false
       matrix:
-        port: [switch, vita, ps5, wasm]
+        port: ${{ fromJSON(needs.plan.outputs.ports) }}
     uses: ./.github/workflows/build-cores.yml
     with:
       port: ${{ matrix.port }}
-      # FCEUmm is the verified PS5 smoke build.
-      cores: ${{ github.event_name == 'push' && matrix.port == 'ps5' && '["fceumm"]' || needs.plan.outputs[matrix.port] }}
+      cores: ${{ needs.plan.outputs[matrix.port] }}

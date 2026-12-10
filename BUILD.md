@@ -91,7 +91,7 @@ bash build.sh switch cores/switch/genesis_plus_gx_libretro_libnx.a
 
 Names live in [`cores.env`](cores.env) (`NAME=git-url,branch,command`). Add a line there to register a new core; lookup is case-insensitive (docs use lowercase). Archives land in `cores/<port>/` (gitignored). Optional make knobs: `MAKE_FLAGS='HAVE_CHD=0' bash build.sh switch --fetch-core genesis`.
 
-CI: [`.github/workflows/cores.yml`](.github/workflows/cores.yml) — on **workflow_dispatch**, pick a core from the dropdown (`dummy` skips, `all` builds every name in `cores.env`). Push smoke tests build `genesis_plus_gx` and `snes9x2010` for Switch, Vita, and WASM, and `fceumm` for PS5. PS5 artifacts include the core and any bundled system files. The WASM job also links the chosen core into a droppable side module.
+CI: [`.github/workflows/cores.yml`](.github/workflows/cores.yml) — manual runs have dropdowns for platform and core. The platform defaults to `all`, with individual choices for Switch, Vita, PS5, and WASM. For the core, choose a name from `cores.env`, `all` for all compatible entries, or `dummy` to skip the build. Push smoke tests build `genesis_plus_gx` and `snes9x2010` for Switch, Vita, and WASM, and `fceumm` for PS5. PS5 artifacts include the core and any bundled system files. The WASM job also links the chosen core into a droppable side module.
 
 Manual [CI](.github/workflows/ci.yml) and [CD](.github/workflows/cd.yml) runs offer a platform dropdown. CI defaults to `all`. CD defaults to `ps5` with the HAMOOPI core. Choose `switch` or `ps5` when building HAMOOPI. Push, pull request, and release builds continue to target all platforms with the demo core. The CD job for WASM side modules runs for `wasm`, `all`, and releases.
 
