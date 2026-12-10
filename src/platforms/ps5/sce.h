@@ -6,6 +6,7 @@
 #include <stdbool.h>
 
 #define PS5_SYSTEM_USER 0xff
+enum { PS5_MAX_LOGIN_USERS = 4, PS5_INVALID_USER = -1 };
 
 #ifdef ROMBUNDLER_PS5_HAMOOPI
 bool ps5_hamoopi_heap_start(void);
@@ -14,7 +15,10 @@ bool ps5_hamoopi_heap_start(void);
 typedef struct {
 	uint32_t buttons;
 	uint8_t left_x, left_y, right_x, right_y;
-	uint64_t reserved[30];
+	/* The PS5 Pad API places the connection flag at byte 76. */
+	uint8_t reserved_before_connected[68];
+	uint8_t connected;
+	uint64_t reserved[21];
 } Ps5PadData;
 
 typedef struct {
@@ -34,6 +38,7 @@ typedef struct {
 
 int sceUserServiceInitialize(void *params);
 int sceUserServiceGetInitialUser(int *user);
+int sceUserServiceGetLoginUserIdList(int users[PS5_MAX_LOGIN_USERS]);
 int scePadInit(void);
 int scePadOpen(int user, int type, int index, const void *params);
 int scePadReadState(int handle, Ps5PadData *data);
