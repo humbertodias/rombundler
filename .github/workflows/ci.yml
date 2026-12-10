@@ -89,6 +89,20 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
 
+      - name: Check core support
+        id: core-support
+        env:
+          PORT: ${{ matrix.platform }}
+          CORE: ${{ inputs.core || 'dummy' }}
+        run: |
+          source ./cores.sh
+          if core_supports_port "$PORT" "$CORE"; then
+            echo 'supported=true' >> "$GITHUB_OUTPUT"
+          else
+            echo "Skipping $CORE on $PORT (no libretro build)"
+            echo 'supported=false' >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Load versions
         run: grep -vE '^\s*(#|$)' versions.env >> "$GITHUB_ENV"
 
@@ -97,9 +111,11 @@ jobs:
         run: echo "VERSION=$(echo '${{ github.event.release.tag_name }}' | sed 's/^v//')" >> "$GITHUB_ENV"
 
       - name: Set up Docker Buildx
+        if: steps.core-support.outputs.supported == 'true'
         uses: docker/setup-buildx-action@v3
 
       - name: Build toolchain image
+        if: steps.core-support.outputs.supported == 'true'
         uses: docker/build-push-action@v6
         with:
           context: docker
@@ -116,6 +132,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=rombundler-${{ matrix.platform }}
 
       - name: Build
+        if: steps.core-support.outputs.supported == 'true'
         env:
           SKIP_DOCKER_BUILD: "1"
           CORE_NAME_INPUT: ${{ inputs.core || '' }}
@@ -146,7 +163,7 @@ jobs:
           bash build.sh "${args[@]}"
 
       - name: Prepare distribution ZIP
-        if: ${{ matrix.platform == 'ps5' || inputs.publish_release }}
+        if: ${{ steps.core-support.outputs.supported == 'true' && (matrix.platform == 'ps5' || inputs.publish_release) }}
         run: |
           set -euo pipefail
           shopt -s nullglob
@@ -172,6 +189,7 @@ jobs:
           test "${found}" -eq 1
 
       - name: Upload
+        if: steps.core-support.outputs.supported == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: ROMBundler-${{ matrix.artifact }}-${{ env.CORE_SLUG }}
@@ -180,7 +198,7 @@ jobs:
           retention-days: 14
 
       - name: Upload Release Asset
-        if: ${{ inputs.publish_release }}
+        if: ${{ steps.core-support.outputs.supported == 'true' && inputs.publish_release }}
         uses: alexellis/upload-assets@0.4.1
         env:
           GITHUB_TOKEN: ${{ github.token }}
