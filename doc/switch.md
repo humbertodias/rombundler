@@ -79,3 +79,10 @@ bash build.sh switch cores/switch/genesis_plus_gx_libretro_libnx.a
 Install the **new** NRO from `dist/`.
 
 The Switch port supplies RetroArch-style `rfseek` / `filestream_*` helpers so CHD-enabled cores can link. Frontend audio symbols are prefixed (`rb_audio_*`) so they do not clash with core internals such as Genesis `audio_init`.
+
+## HAMOOPI libretro package
+
+Run `bash cores.sh switch hamoopi` to build the archive and system files in
+`cores/switch/hamoopi/`. The GitHub Actions core workflow publishes that
+directory as an artifact. It builds the HAMOOPI libretro core for Switch and
+PS5.

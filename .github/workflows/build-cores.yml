@@ -13,6 +13,7 @@ on:
 jobs:
   build:
     name: ${{ matrix.core }}
+    if: inputs.cores != '[]'
     runs-on: ${{ inputs.port == 'ps5' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
     timeout-minutes: 90
     strategy:
@@ -63,7 +64,7 @@ jobs:
           ls -lh dist/*.wasm
 
       - name: Upload archive
-        if: inputs.port != 'ps5'
+        if: inputs.port != 'ps5' && !(inputs.port == 'switch' && matrix.core == 'hamoopi')
         uses: actions/upload-artifact@v4
         with:
           name: core-${{ inputs.port }}-${{ matrix.core }}
@@ -73,12 +74,12 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Upload PS5 core package
-        if: inputs.port == 'ps5'
+      - name: Upload core package
+        if: inputs.port == 'ps5' || (inputs.port == 'switch' && matrix.core == 'hamoopi')
         uses: actions/upload-artifact@v4
         with:
           name: core-${{ inputs.port }}-${{ matrix.core }}
-          path: cores/ps5/${{ matrix.core }}/
+          path: cores/${{ inputs.port }}/${{ matrix.core }}/
           if-no-files-found: error
           retention-days: 14
 

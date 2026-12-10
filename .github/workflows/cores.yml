@@ -149,6 +149,10 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       cores: ${{ steps.set.outputs.cores }}
+      switch: ${{ steps.supported.outputs.switch }}
+      vita: ${{ steps.supported.outputs.vita }}
+      ps5: ${{ steps.supported.outputs.ps5 }}
+      wasm: ${{ steps.supported.outputs.wasm }}
     steps:
       - uses: actions/checkout@v4
       - id: set
@@ -185,6 +189,27 @@ jobs:
           else
             printf 'cores=["%s"]\n' "$CORE_INPUT" >> "$GITHUB_OUTPUT"
           fi
+      - name: Filter cores for each port
+        id: supported
+        env:
+          CORES: ${{ steps.set.outputs.cores }}
+        run: |
+          set -euo pipefail
+          source ./cores.sh
+          requested="$(jq -r '.[]' <<< "$CORES")"
+          for port in switch vita ps5 wasm; do
+            supported=()
+            while IFS= read -r core; do
+              [[ -n "$core" ]] || continue
+              if core_supports_port "$port" "$core"; then
+                supported+=("$core")
+              else
+                echo "Skipping $core on $port (no libretro build)"
+              fi
+            done <<< "$requested"
+            matrix="$(printf '%s\n' "${supported[@]}" | jq -Rsc 'split("\n") | map(select(length > 0))')"
+            printf '%s=%s\n' "$port" "$matrix" >> "$GITHUB_OUTPUT"
+          done
 
   build:
     name: ${{ matrix.port }}
@@ -198,4 +223,4 @@ jobs:
     with:
       port: ${{ matrix.port }}
       # FCEUmm is the verified PS5 smoke build.
-      cores: ${{ github.event_name == 'push' && matrix.port == 'ps5' && '["fceumm"]' || needs.plan.outputs.cores }}
+      cores: ${{ github.event_name == 'push' && matrix.port == 'ps5' && '["fceumm"]' || needs.plan.outputs[matrix.port] }}

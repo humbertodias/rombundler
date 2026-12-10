@@ -10,7 +10,8 @@
 # Core names are defined in cores.env (NAME=git-url,branch,command).
 # Lookup is case-insensitive.
 #
-# Output: cores/<port>/*_libretro*.a, or cores/ps5/<core>/cores/*_libretro*.a.
+# Output: cores/<port>/*_libretro*.a, or cores/<port>/<core>/cores/*_libretro*.a
+# for PS5 and the Switch HAMOOPI package.
 # Emscripten may emit *.bc that is actually ar and is renamed to .a.
 # Optional: MAKE_FLAGS="HAVE_CHD=0" bash cores.sh switch genesis_plus_gx
 # Optional: SKIP_DOCKER_BUILD=1 (reuse existing rombundler-<port> image)
@@ -78,11 +79,21 @@ core_resolve() {
 	return 1
 }
 
+core_supports_port() {
+	case "$1:$(core_normalize_key "$2")" in
+		vita:HAMOOPI|wasm:HAMOOPI) return 1 ;;
+		*) return 0 ;;
+	esac
+}
+
 core_archive_dir() {
-	if [[ "$1" == "ps5" ]]; then
-		printf 'cores/ps5/%s/cores\n' "$(printf '%s' "$2" | tr '[:upper:]' '[:lower:]')"
+	local port="$1"
+	local key
+	key="$(core_normalize_key "$2")"
+	if [[ "${port}" == "ps5" || ( "${port}" == "switch" && "${key}" == "HAMOOPI" ) ]]; then
+		printf 'cores/%s/%s/cores\n' "${port}" "$(printf '%s' "${key}" | tr '[:upper:]' '[:lower:]')"
 	else
-		printf 'cores/%s\n' "$1"
+		printf 'cores/%s\n' "${port}"
 	fi
 }
 
@@ -196,18 +207,20 @@ if ! core_resolve "${RAW}"; then
 	core_list_keys | sed 's/^/  /' >&2
 	exit 1
 fi
+if ! core_supports_port "${PORT}" "${CORE_KEY}"; then
+	echo "${CORE_KEY} has no libretro build for ${PORT}. Supported ports: switch, ps5." >&2
+	exit 1
+fi
 
 CORE_SLUG="${CORE_KEY}"
 BUILD_DIR="cores/build/${PORT}/${CORE_SLUG}"
 OUT_DIR="$(core_archive_dir "${PORT}" "${CORE_SLUG}")"
-PS5_HAMOOPI=0
-if [[ "${PORT}" == "ps5" ]]; then
-	if [[ "$(core_normalize_key "${CORE_KEY}")" == "HAMOOPI" ]]; then
-		PS5_HAMOOPI=1
-	elif [[ "${CORE_CMD:-make -f Makefile.libretro}" != make\ * ]]; then
-		echo "${CORE_KEY} needs a PS5 build recipe in cores.sh" >&2
-		exit 1
-	fi
+HAMOOPI=0
+if [[ "$(core_normalize_key "${CORE_KEY}")" == "HAMOOPI" ]]; then
+	HAMOOPI=1
+elif [[ "${PORT}" == "ps5" && "${CORE_CMD:-make -f Makefile.libretro}" != make\ * ]]; then
+	echo "${CORE_KEY} needs a PS5 build recipe in cores.sh" >&2
+	exit 1
 fi
 
 if ! command -v docker >/dev/null 2>&1; then
@@ -229,13 +242,14 @@ if [[ "${SKIP_DOCKER_BUILD:-}" != "1" ]]; then
 fi
 
 MAKE_FLAGS="${MAKE_FLAGS:-}"
-if [[ "${PS5_HAMOOPI}" == "1" ]]; then
-	RUN_CMD='cmake -S . -B build-ps5 -G Ninja \
-		-DCMAKE_TOOLCHAIN_FILE="$PS5_PAYLOAD_SDK/toolchain/prospero.cmake" \
-		-DCMAKE_BUILD_TYPE=Release -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
-		-DHAMOOPI_PS5=ON -DHAMOOPI_LIBRETRO=ON &&
-	cmake --build build-ps5 --target hamoopi_libretro --parallel "$(nproc)" &&
-	cmake --install build-ps5 --component HAMOOPI_Libretro --prefix build-ps5/libretro'
+if [[ "${HAMOOPI}" == "1" ]]; then
+	case "${PORT}" in
+		switch) hamoopi_toolchain='-DCMAKE_TOOLCHAIN_FILE=platforms/switch/DevkitA64Libnx.cmake -DNINTENDO_SWITCH=ON' ;;
+		ps5) hamoopi_toolchain='-DCMAKE_TOOLCHAIN_FILE="$PS5_PAYLOAD_SDK/toolchain/prospero.cmake" -DHAMOOPI_PS5=ON -DCMAKE_POSITION_INDEPENDENT_CODE=ON' ;;
+	esac
+	RUN_CMD="cmake -S . -B build-core -G Ninja -DCMAKE_BUILD_TYPE=Release -DHAMOOPI_LIBRETRO=ON ${hamoopi_toolchain}"' &&
+	cmake --build build-core --target hamoopi_libretro --parallel "$(nproc)" &&
+	cmake --install build-core --component HAMOOPI_Libretro --prefix build-core/libretro'
 else
 	RUN_CMD="$(core_assemble_cmd)"
 fi
@@ -259,7 +273,7 @@ fi
 git clone "${clone_args[@]}" "${CORE_URL}" "${BUILD_DIR}"
 
 # Make cores name their makefile with -f / -C. Confirm it exists before docker.
-if [[ "${PS5_HAMOOPI}" == "0" && "${CORE_CMD:-make -f Makefile.libretro}" == make\ * ]]; then
+if [[ "${HAMOOPI}" == "0" && "${CORE_CMD:-make -f Makefile.libretro}" == make\ * ]]; then
 	mf_dir="."
 	mf_file="Makefile.libretro"
 	prev=""
@@ -315,8 +329,8 @@ docker run --rm \
 	bash -lc 'set -euo pipefail
 eval "$CORE_BUILD_CMD"'
 
-if [[ "${PS5_HAMOOPI}" == "1" ]]; then
-	PACKAGE_DIR="${BUILD_DIR}/build-ps5/libretro"
+if [[ "${HAMOOPI}" == "1" ]]; then
+	PACKAGE_DIR="${BUILD_DIR}/build-core/libretro"
 	test -s "${PACKAGE_DIR}/cores/hamoopi_libretro.a"
 	test -f "${PACKAGE_DIR}/system/hamoopi/SETUP.lua"
 	rm -rf "${OUT_DIR%/cores}"
