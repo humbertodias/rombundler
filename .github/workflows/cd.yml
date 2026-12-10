@@ -17,6 +17,7 @@ on:
           - macos
           - switch
           - vita
+          - ps4
           - ps5
           - wasm
       core:
@@ -157,6 +158,7 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           CORE_INPUT: ${{ inputs.core || 'dummy' }}
+          PLATFORM: ${{ inputs.platform || 'all' }}
         run: |
           set -euo pipefail
           ROOT="$PWD"
@@ -165,6 +167,15 @@ jobs:
             CORE_INPUT=dummy
           fi
           cores="$(core_matrix "$CORE_INPUT")"
+          if [[ "$PLATFORM" == ps4 && "$CORE_INPUT" == all ]]; then
+            compatible=()
+            while IFS= read -r core; do
+              if core_supports_port "$PLATFORM" "$core"; then
+                compatible+=("$core")
+              fi
+            done < <(jq -r '.[]' <<< "$cores")
+            cores="$(core_matrix "${compatible[@]}")"
+          fi
           printf 'cores=%s\n' "$cores" >> "$GITHUB_OUTPUT"
 
   build:

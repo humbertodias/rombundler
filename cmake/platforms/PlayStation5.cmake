@@ -15,7 +15,7 @@ set (ROMBUNDLER_PLATFORM_SOURCES
   "${_platform}/platform.c"
   "${_platform}/diagnostics.c"
   "${_platform}/input.c"
-  "${_platform}/audio.c"
+  "${CMAKE_SOURCE_DIR}/src/platforms/playstation/audio.c"
   "${_platform}/video.c"
 )
 set (ROMBUNDLER_PLATFORM_INCLUDES "${CMAKE_SOURCE_DIR}/src/platforms/static")

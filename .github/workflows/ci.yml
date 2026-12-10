@@ -19,6 +19,7 @@ on:
           - macos
           - switch
           - vita
+          - ps4
           - ps5
           - wasm
   workflow_call:
@@ -64,6 +65,10 @@ jobs:
           ROOT="$PWD"
           source ./cores.sh
           core="$(core_select_one "$CORE")"
+          if [[ "$PLATFORM" == all ]] && ! core_supports_port ps4 "$core"; then
+            echo "$core has no PS4 recipe. Excluding PS4 from the all-platform build."
+            matrix="$(jq -c '.include |= map(select(.platform != "ps4"))' <<< "$matrix")"
+          fi
           ports="$(jq -r '.include[].platform' <<< "$matrix" | sort -u)"
           while IFS= read -r port; do
             if ! core_supports_port "$port" "$core"; then
@@ -128,7 +133,7 @@ jobs:
           core_slug=dummy
           if [[ "${CORE_KEY}" != "dummy" ]]; then
             case "${{ matrix.platform }}" in
-              switch|vita|ps5|wasm)
+              switch|vita|ps4|ps5|wasm)
                 args+=(--fetch-core "${CORE_KEY}")
                 core_slug="${CORE_KEY}"
                 ;;
@@ -137,6 +142,14 @@ jobs:
           echo "CORE_SLUG=${core_slug}" >> "$GITHUB_ENV"
           echo "build.sh ${args[*]}"
           bash build.sh "${args[@]}"
+
+      - name: Verify PS4 package
+        if: matrix.platform == 'ps4'
+        run: |
+          set -euo pipefail
+          for pkg in dist/ROMBundler-PS4-*/ROMBundler.pkg; do
+            test "$(od -An -tx1 -N4 "$pkg" | tr -d ' \n')" = 7f434e54
+          done
 
       - name: Prepare distribution ZIP
         if: ${{ matrix.platform == 'ps5' || inputs.publish_release }}

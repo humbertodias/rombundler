@@ -217,6 +217,9 @@ static bool core_environment(unsigned cmd, void *data)
 #ifdef ROMBUNDLER_PS5
 			*(const char **)data = ps5_system_directory();
 		break;
+#elif defined(ROMBUNDLER_PS4)
+			*(const char **)data = ps4_system_directory();
+		break;
 #endif
 		case RETRO_ENVIRONMENT_GET_SAVE_DIRECTORY:
 		case RETRO_ENVIRONMENT_GET_CORE_ASSETS_DIRECTORY:
