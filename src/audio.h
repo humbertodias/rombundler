@@ -9,5 +9,8 @@ void rb_audio_init(int frequency);
 void rb_audio_deinit(void);
 void rb_audio_sample(int16_t left, int16_t right);
 size_t rb_audio_sample_batch(const int16_t *data, size_t frames);
+#ifdef ROMBUNDLER_PS5
+void ps5_audio_stats(unsigned *underrun_count, unsigned *dropped_count);
+#endif
 
 #endif

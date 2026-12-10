@@ -47,6 +47,7 @@ int sceAudioOutClose(int handle);
 int sceSystemServiceHideSplashScreen(void);
 int sceSystemServiceLoadExec(const char *path, const char **arguments);
 int sceKernelDebugOutText(int channel, const char *text);
+uint64_t sceKernelGetProcessTime(void);
 int sceKernelUsleep(unsigned int usec);
 int sceKernelCreateEqueue(void **queue, const char *name);
 int sceKernelDeleteEqueue(void *queue);

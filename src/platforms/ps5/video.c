@@ -1,4 +1,6 @@
+#include <emmintrin.h>
 #include <float.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "config.h"
@@ -24,12 +26,15 @@ static size_t buffer_size;
 static intptr_t physical;
 static void *mapped;
 static void *flip_queue;
-static bool allocated, registered, pending;
+static bool allocated, registered, frame_ready, flip_pending;
 static unsigned displayed;
+static unsigned submitted;
 static int64_t flip_number;
 static Ps5VideoBuffer buffers[2];
 static uint32_t columns[MAX_WIDTH / 4], rows[TILE_HEIGHT];
 static uint32_t scanline[MAX_WIDTH];
+static uint32_t *staging;
+static bool fast_frame;
 
 static enum retro_pixel_format pixel_format = RETRO_PIXEL_FORMAT_0RGB1555;
 static float aspect;
@@ -62,8 +67,27 @@ static void check_video(int result, const char *operation)
 	}
 }
 
+static int wait_for_flip(void)
+{
+	if (!flip_pending)
+		return 0;
+
+	uint64_t event[32];
+	unsigned timeout = 100000;
+	int count = 0;
+	flip_pending = false;
+	int result = sceKernelWaitEqueue(flip_queue, event, 1, &count, &timeout);
+	if (result < 0)
+		return result;
+	if (!count)
+		return -1;
+	displayed = submitted;
+	return 0;
+}
+
 void video_deinit(void)
 {
+	(void)wait_for_flip();
 	if (registered)
 		sceVideoOutUnregisterBuffers(handle, 0);
 	if (handle >= 0)
@@ -74,9 +98,11 @@ void video_deinit(void)
 		sceKernelMunmap(mapped, buffer_size * 2);
 	if (allocated)
 		sceKernelReleaseDirectMemory(physical, buffer_size * 2);
+	free(staging);
+	staging = NULL;
 	handle = -1;
 	flip_queue = mapped = NULL;
-	registered = allocated = pending = false;
+	registered = allocated = frame_ready = flip_pending = fast_frame = false;
 }
 
 static void open_video(void)
@@ -84,10 +110,16 @@ static void open_video(void)
 	handle = sceVideoOutOpen(PS5_SYSTEM_USER, 0, 0, NULL);
 	check_video(handle, "open");
 
+#ifdef ROMBUNDLER_PS5_HAMOOPI
+	/* The standalone PS5 backend uses a 1080p scanout for the 640x480 game. */
+	width = 1920;
+	height = 1080;
+#else
 	Ps5VideoStatus status = {0};
 	check_video(sceVideoOutGetOutputStatus(handle, &status), "get output status");
 	width = status.resolution == 2 ? MAX_WIDTH : 1920;
 	height = status.resolution == 2 ? MAX_HEIGHT : 1080;
+#endif
 
 	for (unsigned x = 0; x < width; x += 4)
 		columns[x / 4] = (x / TILE_WIDTH) * TILE_PIXELS + tile_offset(x % TILE_WIDTH, 0);
@@ -108,6 +140,9 @@ static void open_video(void)
 	memset(mapped, 0, buffer_size * 2);
 	buffers[0].data = mapped;
 	buffers[1].data = (uint8_t *)mapped + buffer_size;
+	staging = calloc(1, buffer_size);
+	if (!staging)
+		platform_debug("VideoOut is drawing directly into scanout (no cached staging buffer)");
 
 	Ps5VideoAttribute attr = {0};
 	sceVideoOutSetBufferAttribute2(&attr, 0x8000000022000000ull, 0, width, height, 0, 0, 0);
@@ -176,12 +211,63 @@ static uint32_t rgba(const uint8_t *pixel)
 	return 0xff000000u | (blue << 16) | (green << 8) | red;
 }
 
+static void copy_scanout(uint32_t *dst)
+{
+	for (size_t offset = 0; offset < buffer_size / sizeof(uint32_t); offset += 4) {
+		__m128i pixels = _mm_loadu_si128((const __m128i *)(staging + offset));
+		_mm_stream_si128((__m128i *)(dst + offset), pixels);
+	}
+}
+
+#ifdef ROMBUNDLER_PS5_HAMOOPI
+/* Two adjacent XRGB8888 pixels become four RGBA pixels on two rows.
+ * Even row pairs are four words apart in this VideoOut tile layout. */
+static void draw_hamoopi_2x(const uint8_t *source, size_t pitch)
+{
+	const __m128i rb_mask = _mm_set1_epi32(0x00ff00ff);
+	const __m128i green = _mm_set1_epi32(0x0000ff00);
+	const __m128i alpha = _mm_set1_epi32((int)0xff000000u);
+	if (!fast_frame)
+		memset(staging, 0, buffer_size);
+
+	for (unsigned y = 0; y < 480; y++) {
+		unsigned dy = 60 + y * 2;
+		uint32_t *band = staging + (dy / TILE_HEIGHT) * TILE_HEIGHT * width;
+		uint32_t row = rows[dy % TILE_HEIGHT];
+		const uint8_t *src = source + y * pitch;
+		for (unsigned x = 0; x < 640; x += 2) {
+			__m128i pair = _mm_loadl_epi64((const __m128i *)(src + x * 4));
+			__m128i rb = _mm_and_si128(pair, rb_mask);
+			rb = _mm_or_si128(_mm_slli_epi32(rb, 16), _mm_srli_epi32(rb, 16));
+			pair = _mm_or_si128(_mm_or_si128(rb, _mm_and_si128(pair, green)), alpha);
+			__m128i pixels = _mm_unpacklo_epi32(pair, pair);
+			uint32_t *dest = band + (columns[(320 + x * 2) / 4] ^ row);
+			_mm_storeu_si128((__m128i *)dest, pixels);
+			_mm_storeu_si128((__m128i *)(dest + 4), pixels);
+		}
+	}
+	fast_frame = frame_ready = true;
+}
+#endif
+
 void video_refresh(const void *data, unsigned source_width, unsigned source_height, size_t pitch)
 {
 	unsigned bytes_per_pixel = pixel_format == RETRO_PIXEL_FORMAT_XRGB8888 ? 4 : 2;
 	if (!data || data == RETRO_HW_FRAME_BUFFER_VALID || handle < 0 ||
 		!source_width || !source_height || pitch < (size_t)source_width * bytes_per_pixel)
 		return;
+
+#ifdef ROMBUNDLER_PS5_HAMOOPI
+	if (staging && !rotation && g_cfg.aspect_ratio == 0 &&
+		pixel_format == RETRO_PIXEL_FORMAT_XRGB8888 &&
+		source_width == 640 && source_height == 480) {
+		draw_hamoopi_2x(data, pitch);
+		return;
+	}
+#endif
+	fast_frame = false;
+	if (!staging)
+		check_video(wait_for_flip(), "wait for flip");
 
 	unsigned view_width = width, view_height = height;
 	float ratio = aspect > 0 && aspect <= FLT_MAX ? aspect : (float)source_width / source_height;
@@ -205,7 +291,7 @@ void video_refresh(const void *data, unsigned source_width, unsigned source_heig
 		x_map[x] = (uint64_t)x * x_extent / view_width;
 
 	const uint8_t *source = data;
-	uint32_t *dest = buffers[displayed ^ 1].data;
+	uint32_t *dest = staging ? staging : buffers[displayed ^ 1].data;
 	memset(scanline, 0, width * sizeof(*scanline));
 	unsigned last_y = y_extent;
 	for (unsigned y = 0; y < height; y++) {
@@ -233,27 +319,26 @@ void video_refresh(const void *data, unsigned source_width, unsigned source_heig
 		for (unsigned x = 0; x < width; x += 4)
 			memcpy(band + (columns[x / 4] ^ row), scanline + x, 4 * sizeof(uint32_t));
 	}
-	pending = true;
+	frame_ready = true;
 }
 
 void video_render(void)
 {
-	/* video_refresh writes directly to the next scanout buffer. */
+	/* video_refresh prepares the next frame. */
 }
 
 void platform_swap_buffers(void)
 {
-	unsigned index = pending ? displayed ^ 1 : displayed;
+	/* Finish the previous flip only when the next scanout buffer is needed. */
+	check_video(wait_for_flip(), "wait for flip");
+	unsigned index = frame_ready ? displayed ^ 1 : displayed;
+	if (frame_ready && staging)
+		copy_scanout(buffers[index].data);
 	__builtin_ia32_sfence();
 	check_video(sceVideoOutSubmitFlip(handle, index, 1, ++flip_number), "submit flip");
-	uint64_t event[32];
-	unsigned timeout = 100000;
-	int count = 0;
-	check_video(sceKernelWaitEqueue(flip_queue, event, 1, &count, &timeout), "wait for flip");
-	if (!count)
-		check_video(-1, "wait for flip event");
-	displayed = index;
-	pending = false;
+	submitted = index;
+	flip_pending = true;
+	frame_ready = false;
 }
 
 void platform_set_swap_interval(int interval)

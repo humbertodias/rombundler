@@ -3,6 +3,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include "audio.h"
 #include "config.h"
 #include "ini.h"
 #include "options.h"
@@ -73,12 +74,29 @@ void platform_prepare_core(const char *path)
 void platform_enter_loop(void (*frame)(void), void (*cleanup)(void))
 {
 	platform_debug("Starting the frame loop");
-	if (!closing) {
+	uint64_t start = sceKernelGetProcessTime();
+	unsigned frames = 0;
+	bool first = true;
+	while (!closing) {
 		frame();
-		platform_debug("First frame complete");
+		if (first) {
+			platform_debug("First frame complete");
+			first = false;
+		}
+		if (++frames == 300) {
+			uint64_t now = sceKernelGetProcessTime();
+			if (now > start) {
+				unsigned underruns, dropped;
+				char line[112];
+				ps5_audio_stats(&underruns, &dropped);
+				snprintf(line, sizeof(line), "PS5: %.1f fps, %u audio underruns, %u dropped samples",
+					frames * 1000000.0 / (now - start), underruns, dropped);
+				platform_debug(line);
+			}
+			frames = 0;
+			start = now;
+		}
 	}
-	while (!closing)
-		frame();
 	if (cleanup)
 		cleanup();
 }
