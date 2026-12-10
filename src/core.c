@@ -272,6 +272,9 @@ void core_load_game(const char *filename)
 
 	core_last_log[0] = '\0';
 	if (!filename || !filename[0]) {
+#ifdef ROMBUNDLER_PS5
+		platform_debug("retro_load_game (no content file)");
+#endif
 		if (!core.retro_load_game(NULL)) {
 			if (core_last_log[0])
 				die("The core failed to start without a ROM.\n%s", core_last_log);

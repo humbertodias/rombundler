@@ -8,6 +8,7 @@
   "contentId": "IV0000-PPSA62451_00-ROMBUNDLER000000",
   "contentVersion": "01.000.000",
   "downloadDataSize": 256,
+  "kernel": {"flexibleMemorySize": 268435456},
   "gameIntent": {"permittedIntents": [{"intentType": "launchActivity"}]},
   "localizedParameters": {"defaultLanguage": "en-US", "en-US": {"titleName": "ROMBundler"}},
   "masterVersion": "01.00",

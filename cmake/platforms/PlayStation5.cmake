@@ -13,6 +13,7 @@ set (_platform "${CMAKE_SOURCE_DIR}/src/platforms/ps5")
 list (REMOVE_ITEM ROMBUNDLER_SOURCES src/video.c)
 set (ROMBUNDLER_PLATFORM_SOURCES
   "${_platform}/platform.c"
+  "${_platform}/diagnostics.c"
   "${_platform}/input.c"
   "${_platform}/audio.c"
   "${_platform}/video.c"
@@ -48,8 +49,9 @@ target_sources (rombundler PRIVATE $<TARGET_OBJECTS:ps5_native_crt>)
 target_compile_definitions (rombundler PRIVATE ROMBUNDLER_PS5=1 ROMBUNDLER_SOFTWARE_VIDEO=1 _GNU_SOURCE=1)
 target_link_libraries (rombundler PRIVATE
   ${ROMBUNDLER_CORE_LIBRARY}
+  kernel SceLibcInternal
   ScePad SceUserService SceVideoOut SceSystemService SceAudioOut
-  kernel SceLibcInternal "${_native_libc}"
+  "${_native_libc}"
 )
 target_link_options (rombundler PRIVATE
   # The Prospero driver uses this flag to omit the payload's CRT.
@@ -59,6 +61,12 @@ target_link_options (rombundler PRIVATE
   "LINKER:--wrap=stat,--wrap=exit,--wrap=_exit,--wrap=_Exit"
   "LINKER:-e,_start,--eh-frame-hdr,--no-dynamic-linker,--as-needed,--gc-sections"
 )
+if (ROMBUNDLER_CORE_LIBRARY AND ROMBUNDLER_CORE_NAME STREQUAL "hamoopi")
+  target_sources (rombundler PRIVATE "${_platform}/sdl_compat.c")
+  foreach (_function IN ITEMS init destroy rdlock wrlock tryrdlock trywrlock unlock)
+    target_link_options (rombundler PRIVATE "LINKER:--wrap=pthread_rwlock_${_function}")
+  endforeach ()
+endif ()
 set_target_properties (rombundler PROPERTIES
   LINKER_LANGUAGE C
   SUFFIX ".elf"
@@ -93,6 +101,7 @@ if (ROMBUNDLER_PS5_CORE_PACKAGE)
   if (NOT IS_DIRECTORY "${_system}")
     message (FATAL_ERROR "Missing system directory in the PS5 core package: ${_system}")
   endif ()
+  target_compile_definitions (rombundler PRIVATE ROMBUNDLER_PS5_BUNDLED_SYSTEM=1)
   file (GLOB_RECURSE _package_files CONFIGURE_DEPENDS LIST_DIRECTORIES false "${_system}/*")
   list (APPEND _package_commands
     COMMAND "${CMAKE_COMMAND}" -E copy_directory "${_system}" "${_title}/system")

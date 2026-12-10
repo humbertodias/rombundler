@@ -36,3 +36,9 @@ The packaged ROM and config are in `/app0/data/`. For runtime overrides, use
 `/download0/rombundler.ini` and `/download0/options.ini`. Use an absolute
 `rom=` path in the config. SRAM and fatal errors are written to
 `/download0/save.srm` and `/download0/rombundler-error.log`.
+
+Startup messages, core output, and fatal signals go to
+`/data/rombundler/rombundler.log`, with `/download0/rombundler.log` as a
+fallback. The first message is also sent to the kernel log. Replace the
+complete title folder when updating the build so the loader reads the new
+`sce_sys/param.json` along with the executable.
