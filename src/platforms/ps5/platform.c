@@ -8,6 +8,7 @@
 #include "options.h"
 #include "platform.h"
 #include "sce.h"
+#include "utils.h"
 
 #define DATA_DIR "/download0"
 #define APP_DATA_DIR "/app0/data"
@@ -62,6 +63,10 @@ const char *ps5_system_directory(void)
 void platform_prepare_core(const char *path)
 {
 	(void)path;
+#ifdef ROMBUNDLER_PS5_HAMOOPI
+	if (!ps5_hamoopi_heap_start())
+		die("Could not reserve direct memory for the HAMOOPI core.");
+#endif
 	platform_debug("Initializing the libretro core");
 }
 

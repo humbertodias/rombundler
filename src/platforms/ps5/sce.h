@@ -3,8 +3,13 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include <stdbool.h>
 
 #define PS5_SYSTEM_USER 0xff
+
+#ifdef ROMBUNDLER_PS5_HAMOOPI
+bool ps5_hamoopi_heap_start(void);
+#endif
 
 typedef struct {
 	uint32_t buttons;

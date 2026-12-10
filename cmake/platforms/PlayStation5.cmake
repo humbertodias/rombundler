@@ -62,10 +62,15 @@ target_link_options (rombundler PRIVATE
   "LINKER:-e,_start,--eh-frame-hdr,--no-dynamic-linker,--as-needed,--gc-sections"
 )
 if (ROMBUNDLER_CORE_LIBRARY AND ROMBUNDLER_CORE_NAME STREQUAL "hamoopi")
-  target_sources (rombundler PRIVATE "${_platform}/sdl_compat.c")
+  target_sources (rombundler PRIVATE "${_platform}/sdl_compat.c" "${_platform}/hamoopi_heap.c")
+  target_compile_definitions (rombundler PRIVATE ROMBUNDLER_PS5_HAMOOPI=1)
+  foreach (_function IN ITEMS malloc calloc free realloc posix_memalign aligned_alloc strdup)
+    target_link_options (rombundler PRIVATE "LINKER:--wrap=${_function}")
+  endforeach ()
   foreach (_function IN ITEMS init destroy rdlock wrlock tryrdlock trywrlock unlock)
     target_link_options (rombundler PRIVATE "LINKER:--wrap=pthread_rwlock_${_function}")
   endforeach ()
+  set (_heap_license "${_platform}/heap.LICENSE")
 endif ()
 set_target_properties (rombundler PROPERTIES
   LINKER_LANGUAGE C
@@ -120,7 +125,7 @@ set (ROMBUNDLER_INSTALL_PLATFORM "PlayStation 5")
 set (ROMBUNDLER_INSTALL_STEPS "Extract `rombundler-ps5-title.zip` in your native homebrew directory. See `ps5.md` for the title layout and controls.")
 set (ROMBUNDLER_INSTALL_DATA "The title reads its bundled `/app0/data/config.ini` and saves SRAM in `/download0/save.srm`.")
 set (ROMBUNDLER_INSTALL_LAYOUT "Native PS5 x86_64 title with statically linked libretro core and software video.")
-rombundler_package_dist (FILES "${CMAKE_SOURCE_DIR}/doc/ps5.md" "${_platform}/tilemap.LICENSE")
+rombundler_package_dist (FILES "${CMAKE_SOURCE_DIR}/doc/ps5.md" "${_platform}/tilemap.LICENSE" ${_heap_license})
 
 add_custom_command (
   OUTPUT "${STAGE_DIR}/rombundler-ps5-title.zip"

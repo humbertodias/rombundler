@@ -277,9 +277,9 @@ void core_load_game(const char *filename)
 #endif
 		if (!core.retro_load_game(NULL)) {
 			if (core_last_log[0])
-				die("The core failed to start without a ROM.\n%s", core_last_log);
+				die("The core failed to initialize.\n%s", core_last_log);
 			die(support_no_game
-				? "The core failed to start without a ROM."
+				? "The core failed to initialize."
 				: "This core needs a ROM.");
 		}
 		core_started();
