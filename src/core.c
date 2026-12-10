@@ -20,6 +20,7 @@
 static struct {
 	void *handle;
 	bool initialized;
+	struct retro_system_info info;
 
 	void (*retro_init)(void);
 	void (*retro_deinit)(void);
@@ -41,22 +42,54 @@ static bool support_no_game;
 static char core_last_log[1024];
 extern config g_cfg;
 
-static void core_log(enum retro_log_level level, const char *fmt, ...)
+static void RETRO_CALLCONV core_log(enum retro_log_level level, const char *fmt, ...)
 {
-	char buffer[4096] = {0};
-	static const char * levelstr[] = { "dbg", "inf", "wrn", "err" };
+	/* Keep debug messages out of the platform sinks by default. */
+	if (level == RETRO_LOG_DEBUG)
+		return;
+
+	static const char *const levels[] = {
+		[RETRO_LOG_INFO] = "INFO",
+		[RETRO_LOG_WARN] = "WARN",
+		[RETRO_LOG_ERROR] = "ERROR",
+	};
+	unsigned index = (unsigned)level;
+	const char *severity = index < sizeof(levels) / sizeof(*levels) ? levels[index] : "UNKNOWN";
+	const char *name = core.info.library_name;
+	if (!name || !*name)
+		name = "Libretro";
+
+	char message[4096];
 	va_list va;
 
 	va_start(va, fmt);
-	vsnprintf(buffer, sizeof(buffer), fmt, va);
+	int written = vsnprintf(message, sizeof(message), fmt, va);
 	va_end(va);
 
-	if (level == 0)
+	if (written <= 0)
 		return;
 
-	(void)levelstr;
-	snprintf(core_last_log, sizeof(core_last_log), "%s", buffer);
-	platform_debug(buffer);
+	size_t length = strlen(message);
+	while (length && (message[length - 1] == '\n' || message[length - 1] == '\r'))
+		message[--length] = '\0';
+
+	if (message[0])
+		snprintf(core_last_log, sizeof(core_last_log), "%s", message);
+
+	for (const char *start = message; *start;) {
+		size_t length = strcspn(start, "\n");
+		size_t text_length = length;
+		if (text_length && start[text_length - 1] == '\r')
+			--text_length;
+
+		char line[4096];
+		snprintf(line, sizeof(line), "[%s] [%.127s] %.*s",
+			severity, name, (int)text_length, start);
+		platform_debug(line);
+		start += length;
+		if (*start)
+			++start;
+	}
 }
 
 static retro_time_t get_time_usec()
@@ -191,7 +224,6 @@ static bool core_environment(unsigned cmd, void *data)
 		break;
 
 		default:
-			core_log(RETRO_LOG_DEBUG, "Unhandled env #%u", cmd);
 			return false;
 	}
 
@@ -237,6 +269,7 @@ void core_load(const char *sofile)
 	load_sym(set_audio_sample, retro_set_audio_sample);
 	load_sym(set_audio_sample_batch, retro_set_audio_sample_batch);
 
+	core.retro_get_system_info(&core.info);
 	set_environment(core_environment);
 	core.retro_init();
 	set_video_refresh(video_refresh);
@@ -266,7 +299,6 @@ static void core_started(void)
 
 void core_load_game(const char *filename)
 {
-	struct retro_system_info si = {0};
 	struct retro_game_info info = { filename, 0 };
 	FILE *file;
 
@@ -294,9 +326,7 @@ void core_load_game(const char *filename)
 	info.size = ftell(file);
 	rewind(file);
 
-	core.retro_get_system_info(&si);
-
-	if (!si.need_fullpath) {
+	if (!core.info.need_fullpath) {
 		info.data = malloc(info.size);
 
 		if (!info.data || !fread((void*)info.data, info.size, 1, file))
