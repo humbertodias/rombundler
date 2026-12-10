@@ -65,6 +65,7 @@ on:
           - genesis_plus_gx
           - gpsp
           - gw
+          - hamoopi
           - hatari
           - jaguar
           - lr_dosbox

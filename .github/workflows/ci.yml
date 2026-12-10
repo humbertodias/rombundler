@@ -20,13 +20,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  ps5:
-    name: PS5
-    if: ${{ github.event_name == 'push' || github.event_name == 'pull_request' }}
-    uses: ./.github/workflows/ps5.yml
-    permissions:
-      contents: read
-
   build:
     name: ${{ matrix.artifact }}
     runs-on: ${{ matrix.runner }}
@@ -77,6 +70,12 @@ jobs:
             extra: ""
             timeout: 90
             docker_platforms: linux/amd64
+          - platform: ps5
+            artifact: ps5-x86_64
+            runner: ubuntu-24.04-arm
+            extra: ""
+            timeout: 90
+            docker_platforms: linux/arm64
           - platform: wasm
             artifact: wasm-wasm32
             runner: ubuntu-24.04
@@ -129,7 +128,7 @@ jobs:
           core_slug=dummy
           if [[ -n "${CORE_NAME_INPUT}" && "${CORE_NAME_INPUT}" != "dummy" ]]; then
             case "${{ matrix.platform }}" in
-              switch|vita|wasm)
+              switch|vita|ps5|wasm)
                 args+=(--fetch-core "${CORE_NAME_INPUT}")
                 ROOT="${PWD}"
                 # shellcheck disable=SC1091
@@ -146,16 +145,8 @@ jobs:
           echo "build.sh ${args[*]}"
           bash build.sh "${args[@]}"
 
-      - name: Upload
-        uses: actions/upload-artifact@v4
-        with:
-          name: ROMBundler-${{ matrix.artifact }}-${{ env.CORE_SLUG }}
-          path: dist/ROMBundler-*/*
-          if-no-files-found: error
-          retention-days: 14
-
-      - name: Zip dist folders for release
-        if: ${{ inputs.publish_release }}
+      - name: Prepare distribution ZIP
+        if: ${{ matrix.platform == 'ps5' || inputs.publish_release }}
         run: |
           set -euo pipefail
           shopt -s nullglob
@@ -163,6 +154,11 @@ jobs:
           for dir in dist/ROMBundler-*; do
             [ -d "${dir}" ] || continue
             found=1
+            if [[ "${dir}" == dist/ROMBundler-PS5-* ]]; then
+              unzip -tq "${dir}/rombundler-ps5-title.zip"
+              cp "${dir}/rombundler-ps5-title.zip" "${dir}.zip"
+              continue
+            fi
             python3 - "${dir}" << 'PY'
           import pathlib, sys, zipfile
           src = pathlib.Path(sys.argv[1])
@@ -174,6 +170,14 @@ jobs:
           PY
           done
           test "${found}" -eq 1
+
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: ROMBundler-${{ matrix.artifact }}-${{ env.CORE_SLUG }}
+          path: ${{ matrix.platform == 'ps5' && 'dist/ROMBundler-PS5-*.zip' || 'dist/ROMBundler-*/*' }}
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Upload Release Asset
         if: ${{ inputs.publish_release }}
