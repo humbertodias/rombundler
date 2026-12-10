@@ -1,0 +1,18 @@
+{
+  "ageLevel": {"default": 0},
+  "applicationCategoryType": 0,
+  "applicationDrmType": "free",
+  "attribute": 0,
+  "conceptId": "62451",
+  "contentBadgeType": 1,
+  "contentId": "IV0000-PPSA62451_00-ROMBUNDLER000000",
+  "contentVersion": "01.000.000",
+  "downloadDataSize": 256,
+  "kernel": {"flexibleMemorySize": 268435456},
+  "gameIntent": {"permittedIntents": [{"intentType": "launchActivity"}]},
+  "localizedParameters": {"defaultLanguage": "en-US", "en-US": {"titleName": "ROMBundler"}},
+  "masterVersion": "01.00",
+  "requiredSystemSoftwareVersion": "0x0000000000000000",
+  "sdkVersion": "0x0000000000000000",
+  "titleId": "PPSA62451"
+}

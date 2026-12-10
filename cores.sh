@@ -1,15 +1,18 @@
 #!/usr/bin/env bash
 # Build a static libretro core inside a port Docker image.
-# Also sourceable: provides core_resolve / core_list_keys (expects ROOT=repo root).
+# Also sourceable: provides catalog lookup and selection helpers (expects ROOT=repo root).
 #
 #   bash cores.sh switch genesis_plus_gx
 #   bash cores.sh vita mgba
+#   bash cores.sh ps5 hamoopi
 #   bash cores.sh wasm genesis
 #
 # Core names are defined in cores.env (NAME=git-url,branch,command).
 # Lookup is case-insensitive.
 #
-# Output: cores/<port>/*_libretro*.a (emscripten may emit *.bc that is actually ar → renamed .a)
+# Output: cores/<port>/*_libretro*.a, or cores/<port>/<core>/cores/*_libretro*.a
+# for PS5 and the Switch HAMOOPI package.
+# Emscripten may emit *.bc that is actually ar and is renamed to .a.
 # Optional: MAKE_FLAGS="HAVE_CHD=0" bash cores.sh switch genesis_plus_gx
 # Optional: SKIP_DOCKER_BUILD=1 (reuse existing rombundler-<port> image)
 
@@ -21,7 +24,7 @@ core_list_keys() {
 	local envf="${ROOT}/cores.env"
 	local line key
 	while IFS= read -r line || [[ -n "${line}" ]]; do
-		[[ -z "${line}" || "${line}" =~ ^[[:space:]]*# ]] && continue
+		[[ "${line}" != *=* || "${line}" =~ ^[[:space:]]*# ]] && continue
 		key="${line%%=*}"
 		[[ -n "${key}" ]] && printf '%s\n' "${key}"
 	done < "${envf}"
@@ -52,7 +55,7 @@ core_resolve() {
 
 	want="$(core_normalize_key "${raw}")"
 	while IFS= read -r line || [[ -n "${line}" ]]; do
-		[[ -z "${line}" || "${line}" =~ ^[[:space:]]*# ]] && continue
+		[[ "${line}" != *=* || "${line}" =~ ^[[:space:]]*# ]] && continue
 		key="${line%%=*}"
 		rest="${line#*=}"
 		if [[ "$(core_normalize_key "${key}")" == "${want}" ]]; then
@@ -76,6 +79,51 @@ core_resolve() {
 	return 1
 }
 
+# Print a registry key, or the built-in dummy name, for a single selection.
+core_select_one() {
+	local raw="${1:-dummy}"
+	if [[ "$(core_normalize_key "${raw}")" == "DUMMY" ]]; then
+		printf '%s\n' dummy
+	elif core_resolve "${raw}"; then
+		printf '%s\n' "${CORE_KEY}"
+	else
+		echo "unknown core '${raw}' (see cores.env)" >&2
+		return 1
+	fi
+}
+
+# Emit lowercase catalog names for a GitHub Actions JSON matrix.
+core_matrix() {
+	local keys="" core key
+	if [[ $# -eq 1 && "$(core_normalize_key "${1:-}")" == "ALL" ]]; then
+		keys="$(core_list_keys)" || return
+	else
+		for core in "$@"; do
+			key="$(core_select_one "${core}")" || return
+			keys+="${key}"$'\n'
+		done
+	fi
+	jq -Rsc 'split("\n") | map(select(length > 0) | ascii_downcase)' <<< "${keys}"
+}
+
+core_supports_port() {
+	case "$1:$(core_normalize_key "$2")" in
+		vita:HAMOOPI|wasm:HAMOOPI) return 1 ;;
+		*) return 0 ;;
+	esac
+}
+
+core_archive_dir() {
+	local port="$1"
+	local key
+	key="$(core_normalize_key "$2")"
+	if [[ "${port}" == "ps5" || ( "${port}" == "switch" && "${key}" == "HAMOOPI" ) ]]; then
+		printf 'cores/%s/%s/cores\n' "${port}" "$(printf '%s' "${key}" | tr '[:upper:]' '[:lower:]')"
+	else
+		printf 'cores/%s\n' "${port}"
+	fi
+}
+
 # Build the docker command from CORE_CMD. Make gets platform=, -j, and MAKE_FLAGS.
 # Wasm prefixes emmake / emcmake. $(nproc) is left for the container shell.
 core_assemble_cmd() {
@@ -92,8 +140,14 @@ core_assemble_cmd() {
 		if [[ "${cmd}" != *" platform="* ]]; then
 			cmd+=" platform=${MAKE_PLATFORM}"
 		fi
-		if [[ "${PORT}" == "wasm" && "${cmd}" != *" fpic="* ]]; then
+		if [[ ( "${PORT}" == "wasm" || "${PORT}" == "ps5" ) && "${cmd}" != *" fpic="* ]]; then
 			cmd+=" fpic=-fPIC"
+		fi
+		if [[ "${PORT}" == "ps5" ]]; then
+			cmd+=" CC=prospero-clang CXX=prospero-clang++ AR=prospero-ar STATIC_LINKING=1"
+			if [[ "${cmd}" != *" TARGET="* ]]; then
+				cmd+=" TARGET=$(printf '%s' "${CORE_KEY}" | tr '[:upper:]' '[:lower:]')_libretro_ps5.a"
+			fi
 		fi
 		if [[ "${cmd}" != *" -j"* ]]; then
 			cmd+=' -j$(nproc)'
@@ -149,10 +203,11 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 cd "${ROOT}"
 
-USAGE="usage: $0 switch|vita|wasm <core_name>
+USAGE="usage: $0 switch|vita|ps5|wasm <core_name>
 examples:
   $0 switch genesis_plus_gx
   $0 vita genesis
+  $0 ps5 hamoopi
   MAKE_FLAGS='HAVE_CHD=0' $0 switch genesis
 see cores.env for the full name list (case-insensitive)"
 
@@ -166,6 +221,7 @@ fi
 case "${PORT}" in
 	switch) MAKE_PLATFORM=libnx ;;
 	vita) MAKE_PLATFORM=vita ;;
+	ps5) MAKE_PLATFORM=unix ;; # Prospero cross-compiles the portable Unix recipes.
 	wasm) MAKE_PLATFORM=emscripten ;;
 	*)
 		echo "${USAGE}" >&2
@@ -178,10 +234,21 @@ if ! core_resolve "${RAW}"; then
 	core_list_keys | sed 's/^/  /' >&2
 	exit 1
 fi
+if ! core_supports_port "${PORT}" "${CORE_KEY}"; then
+	echo "${CORE_KEY} has no libretro build for ${PORT}. Supported ports: switch, ps5." >&2
+	exit 1
+fi
 
 CORE_SLUG="${CORE_KEY}"
 BUILD_DIR="cores/build/${PORT}/${CORE_SLUG}"
-OUT_DIR="cores/${PORT}"
+OUT_DIR="$(core_archive_dir "${PORT}" "${CORE_SLUG}")"
+HAMOOPI=0
+if [[ "$(core_normalize_key "${CORE_KEY}")" == "HAMOOPI" ]]; then
+	HAMOOPI=1
+elif [[ "${PORT}" == "ps5" && "${CORE_CMD:-make -f Makefile.libretro}" != make\ * ]]; then
+	echo "${CORE_KEY} needs a PS5 build recipe in cores.sh" >&2
+	exit 1
+fi
 
 if ! command -v docker >/dev/null 2>&1; then
 	echo "Docker is required (https://docs.docker.com/get-docker/)." >&2
@@ -189,6 +256,9 @@ if ! command -v docker >/dev/null 2>&1; then
 fi
 
 IMAGE="rombundler-${PORT}"
+if [[ "${PORT}" == "ps5" ]]; then
+	IMAGE="${ROMBUNDLER_PS5_IMAGE:-${IMAGE}}"
+fi
 DOCKER_PLATFORM=()
 if [[ "${PORT}" == "switch" || "${PORT}" == "wasm" ]]; then
 	DOCKER_PLATFORM=(--platform linux/amd64)
@@ -199,7 +269,17 @@ if [[ "${SKIP_DOCKER_BUILD:-}" != "1" ]]; then
 fi
 
 MAKE_FLAGS="${MAKE_FLAGS:-}"
-RUN_CMD="$(core_assemble_cmd)"
+if [[ "${HAMOOPI}" == "1" ]]; then
+	case "${PORT}" in
+		switch) hamoopi_toolchain='-DCMAKE_TOOLCHAIN_FILE=platforms/switch/DevkitA64Libnx.cmake -DNINTENDO_SWITCH=ON' ;;
+		ps5) hamoopi_toolchain='-DCMAKE_TOOLCHAIN_FILE="$PS5_PAYLOAD_SDK/toolchain/prospero.cmake" -DHAMOOPI_PS5=ON -DCMAKE_POSITION_INDEPENDENT_CODE=ON' ;;
+	esac
+	RUN_CMD="cmake -S . -B build-core -G Ninja -DCMAKE_BUILD_TYPE=Release -DHAMOOPI_LIBRETRO=ON ${hamoopi_toolchain}"' &&
+	cmake --build build-core --target hamoopi_libretro --parallel "$(nproc)" &&
+	cmake --install build-core --component HAMOOPI_Libretro --prefix build-core/libretro'
+else
+	RUN_CMD="$(core_assemble_cmd)"
+fi
 
 echo "image: ${IMAGE}"
 echo "port: ${PORT} (make platform=${MAKE_PLATFORM})"
@@ -220,7 +300,7 @@ fi
 git clone "${clone_args[@]}" "${CORE_URL}" "${BUILD_DIR}"
 
 # Make cores name their makefile with -f / -C. Confirm it exists before docker.
-if [[ "${CORE_CMD:-make -f Makefile.libretro}" == make\ * ]]; then
+if [[ "${HAMOOPI}" == "0" && "${CORE_CMD:-make -f Makefile.libretro}" == make\ * ]]; then
 	mf_dir="."
 	mf_file="Makefile.libretro"
 	prev=""
@@ -275,6 +355,18 @@ docker run --rm \
 	"${IMAGE}" \
 	bash -lc 'set -euo pipefail
 eval "$CORE_BUILD_CMD"'
+
+if [[ "${HAMOOPI}" == "1" ]]; then
+	PACKAGE_DIR="${BUILD_DIR}/build-core/libretro"
+	test -s "${PACKAGE_DIR}/cores/hamoopi_libretro.a"
+	test -f "${PACKAGE_DIR}/system/hamoopi/SETUP.lua"
+	rm -rf "${OUT_DIR%/cores}"
+	mv "${PACKAGE_DIR}" "${OUT_DIR%/cores}"
+	rm -rf "${BUILD_DIR}"
+	echo "built: ${OUT_DIR}/hamoopi_libretro.a"
+	echo "done. link with: bash build.sh ${PORT} ${OUT_DIR}/hamoopi_libretro.a"
+	exit 0
+fi
 
 ARTIFACTS=()
 while IFS= read -r -d '' art; do

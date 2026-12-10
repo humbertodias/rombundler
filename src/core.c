@@ -20,6 +20,7 @@
 static struct {
 	void *handle;
 	bool initialized;
+	struct retro_system_info info;
 
 	void (*retro_init)(void);
 	void (*retro_deinit)(void);
@@ -41,22 +42,54 @@ static bool support_no_game;
 static char core_last_log[1024];
 extern config g_cfg;
 
-static void core_log(enum retro_log_level level, const char *fmt, ...)
+static void RETRO_CALLCONV core_log(enum retro_log_level level, const char *fmt, ...)
 {
-	char buffer[4096] = {0};
-	static const char * levelstr[] = { "dbg", "inf", "wrn", "err" };
+	/* Keep debug messages out of the platform sinks by default. */
+	if (level == RETRO_LOG_DEBUG)
+		return;
+
+	static const char *const levels[] = {
+		[RETRO_LOG_INFO] = "INFO",
+		[RETRO_LOG_WARN] = "WARN",
+		[RETRO_LOG_ERROR] = "ERROR",
+	};
+	unsigned index = (unsigned)level;
+	const char *severity = index < sizeof(levels) / sizeof(*levels) ? levels[index] : "UNKNOWN";
+	const char *name = core.info.library_name;
+	if (!name || !*name)
+		name = "Libretro";
+
+	char message[4096];
 	va_list va;
 
 	va_start(va, fmt);
-	vsnprintf(buffer, sizeof(buffer), fmt, va);
+	int written = vsnprintf(message, sizeof(message), fmt, va);
 	va_end(va);
 
-	if (level == 0)
+	if (written <= 0)
 		return;
 
-	(void)levelstr;
-	snprintf(core_last_log, sizeof(core_last_log), "%s", buffer);
-	platform_debug(buffer);
+	size_t length = strlen(message);
+	while (length && (message[length - 1] == '\n' || message[length - 1] == '\r'))
+		message[--length] = '\0';
+
+	if (message[0])
+		snprintf(core_last_log, sizeof(core_last_log), "%s", message);
+
+	for (const char *start = message; *start;) {
+		size_t length = strcspn(start, "\n");
+		size_t text_length = length;
+		if (text_length && start[text_length - 1] == '\r')
+			--text_length;
+
+		char line[4096];
+		snprintf(line, sizeof(line), "[%s] [%.127s] %.*s",
+			severity, name, (int)text_length, start);
+		platform_debug(line);
+		start += length;
+		if (*start)
+			++start;
+	}
 }
 
 static retro_time_t get_time_usec()
@@ -80,7 +113,7 @@ static bool core_environment(unsigned cmd, void *data)
 
 	switch (cmd) {
 		case RETRO_ENVIRONMENT_SET_ROTATION: {
-			video_set_rotation(*(uintptr_t*)(data));
+			video_set_rotation(*(const unsigned *)data);
 		}
 		break;
 		case RETRO_ENVIRONMENT_GET_LOG_INTERFACE: {
@@ -147,16 +180,24 @@ static bool core_environment(unsigned cmd, void *data)
 		}
 		break;
 		case RETRO_ENVIRONMENT_GET_PREFERRED_HW_RENDER: {
+#ifdef ROMBUNDLER_SOFTWARE_VIDEO
+			*(unsigned *)data = RETRO_HW_CONTEXT_NONE;
+#else
 			// printf("RETRO_ENVIRONMENT_GET_PREFERRED_HW_RENDER: RETRO_HW_CONTEXT_OPENGL\n");
 			*(unsigned *)data = RETRO_HW_CONTEXT_OPENGL;
+#endif
 		}
 		break;
 		case RETRO_ENVIRONMENT_SET_HW_RENDER: {
+#ifdef ROMBUNDLER_SOFTWARE_VIDEO
+			return false;
+#else
 			struct retro_hw_render_callback *hw = (struct retro_hw_render_callback*)data;
 			hw->get_current_framebuffer = video_get_current_framebuffer;
 			hw->get_proc_address = (retro_hw_get_proc_address_t)platform_get_proc_address;
 			video_set_hw(*hw);
 			// printf("RETRO_ENVIRONMENT_SET_HW_RENDER: %d\n", hw->context_type);
+#endif
 		}
 		break;
 		case RETRO_ENVIRONMENT_SET_VARIABLES: {
@@ -173,13 +214,16 @@ static bool core_environment(unsigned cmd, void *data)
 		}
 		break;
 		case RETRO_ENVIRONMENT_GET_SYSTEM_DIRECTORY:
+#ifdef ROMBUNDLER_PS5
+			*(const char **)data = ps5_system_directory();
+		break;
+#endif
 		case RETRO_ENVIRONMENT_GET_SAVE_DIRECTORY:
 		case RETRO_ENVIRONMENT_GET_CORE_ASSETS_DIRECTORY:
 			*(const char **)data = platform_core_directory();
 		break;
 
 		default:
-			core_log(RETRO_LOG_DEBUG, "Unhandled env #%u", cmd);
 			return false;
 	}
 
@@ -225,6 +269,7 @@ void core_load(const char *sofile)
 	load_sym(set_audio_sample, retro_set_audio_sample);
 	load_sym(set_audio_sample_batch, retro_set_audio_sample_batch);
 
+	core.retro_get_system_info(&core.info);
 	set_environment(core_environment);
 	core.retro_init();
 	set_video_refresh(video_refresh);
@@ -254,15 +299,21 @@ static void core_started(void)
 
 void core_load_game(const char *filename)
 {
-	struct retro_system_info si = {0};
 	struct retro_game_info info = { filename, 0 };
 	FILE *file;
 
+	core_last_log[0] = '\0';
 	if (!filename || !filename[0]) {
-		if (!core.retro_load_game(NULL))
+#ifdef ROMBUNDLER_PS5
+		platform_debug("retro_load_game (no content file)");
+#endif
+		if (!core.retro_load_game(NULL)) {
+			if (core_last_log[0])
+				die("The core failed to initialize.\n%s", core_last_log);
 			die(support_no_game
-				? "The core failed to start without a ROM."
+				? "The core failed to initialize."
 				: "This core needs a ROM.");
+		}
 		core_started();
 		return;
 	}
@@ -275,9 +326,7 @@ void core_load_game(const char *filename)
 	info.size = ftell(file);
 	rewind(file);
 
-	core.retro_get_system_info(&si);
-
-	if (!si.need_fullpath) {
+	if (!core.info.need_fullpath) {
 		info.data = malloc(info.size);
 
 		if (!info.data || !fread((void*)info.data, info.size, 1, file))
@@ -285,7 +334,6 @@ void core_load_game(const char *filename)
 	}
 
 	platform_debug("retro_load_game");
-	core_last_log[0] = '\0';
 	if (!core.retro_load_game(&info)) {
 		if (core_last_log[0])
 			die("The core failed to load the content.\n%s", core_last_log);

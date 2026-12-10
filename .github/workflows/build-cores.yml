@@ -1,0 +1,93 @@
+name: Build cores
+
+on:
+  workflow_call:
+    inputs:
+      port:
+        required: true
+        type: string
+      cores:
+        required: true
+        type: string
+
+jobs:
+  build:
+    name: ${{ matrix.core }}
+    if: inputs.cores != '[]'
+    runs-on: ${{ inputs.port == 'ps5' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        core: ${{ fromJSON(inputs.cores) }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build toolchain image
+        uses: docker/build-push-action@v6
+        with:
+          context: docker
+          file: docker/Dockerfile.${{ inputs.port }}
+          tags: rombundler-${{ inputs.port }}
+          load: true
+          provenance: false
+          platforms: ${{ inputs.port == 'ps5' && 'linux/arm64' || 'linux/amd64' }}
+          cache-from: type=gha,scope=rombundler-${{ inputs.port }}
+          cache-to: type=gha,mode=max,scope=rombundler-${{ inputs.port }}
+
+      - name: Build core
+        env:
+          SKIP_DOCKER_BUILD: "1"
+          PORT: ${{ inputs.port }}
+          CORE: ${{ matrix.core }}
+        run: bash cores.sh "$PORT" "$CORE"
+
+      - name: Link WASM side module
+        if: inputs.port == 'wasm'
+        env:
+          SKIP_DOCKER_BUILD: "1"
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          arts=(cores/wasm/*.a cores/wasm/*.bc)
+          if [[ ${#arts[@]} -eq 0 ]]; then
+            echo "no archive under cores/wasm/" >&2
+            exit 1
+          fi
+          for art in "${arts[@]}"; do
+            bash build.sh wasm --side-module "${art}"
+          done
+          ls -lh dist/*.wasm
+
+      - name: Upload archive
+        if: inputs.port != 'ps5' && !(inputs.port == 'switch' && matrix.core == 'hamoopi')
+        uses: actions/upload-artifact@v4
+        with:
+          name: core-${{ inputs.port }}-${{ matrix.core }}
+          path: |
+            cores/${{ inputs.port }}/*.a
+            cores/${{ inputs.port }}/*.bc
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload core package
+        if: inputs.port == 'ps5' || (inputs.port == 'switch' && matrix.core == 'hamoopi')
+        uses: actions/upload-artifact@v4
+        with:
+          name: core-${{ inputs.port }}-${{ matrix.core }}
+          path: cores/${{ inputs.port }}/${{ matrix.core }}/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload WASM side module
+        if: inputs.port == 'wasm'
+        uses: actions/upload-artifact@v4
+        with:
+          name: wasm-${{ matrix.core }}
+          path: dist/*.wasm
+          if-no-files-found: error
+          retention-days: 14

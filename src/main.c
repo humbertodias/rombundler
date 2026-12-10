@@ -4,8 +4,6 @@
 #include <errno.h>
 #include <string.h>
 
-#include <glad/glad.h>
-
 #include "config.h"
 #include "core.h"
 #include "audio.h"

@@ -7,6 +7,17 @@ name: Cores
 on:
   workflow_dispatch:
     inputs:
+      platform:
+        description: Build platform
+        type: choice
+        required: true
+        default: all
+        options:
+          - all
+          - switch
+          - vita
+          - ps5
+          - wasm
       core:
         description: "Libretro core (dummy = skip; all = every name in cores.env)"
         type: choice
@@ -65,6 +76,7 @@ on:
           - genesis_plus_gx
           - gpsp
           - gw
+          - hamoopi
           - hatari
           - jaguar
           - lr_dosbox
@@ -133,11 +145,13 @@ on:
       - cores.env
       - docker/Dockerfile.switch
       - docker/Dockerfile.vita
+      - docker/Dockerfile.ps5
       - docker/Dockerfile.wasm
       - .github/workflows/cores.yml
+      - .github/workflows/build-cores.yml
 
 concurrency:
-  group: cores-${{ github.workflow }}-${{ github.ref }}
+  group: cores-${{ github.workflow }}-${{ github.ref }}-${{ inputs.platform || 'all' }}-${{ inputs.core || 'dummy' }}
   cancel-in-progress: true
 
 jobs:
@@ -145,7 +159,11 @@ jobs:
     name: Plan cores
     runs-on: ubuntu-24.04
     outputs:
-      cores: ${{ steps.set.outputs.cores }}
+      ports: ${{ steps.supported.outputs.ports }}
+      switch: ${{ steps.supported.outputs.switch }}
+      vita: ${{ steps.supported.outputs.vita }}
+      ps5: ${{ steps.supported.outputs.ps5 }}
+      wasm: ${{ steps.supported.outputs.wasm }}
     steps:
       - uses: actions/checkout@v4
       - id: set
@@ -155,101 +173,67 @@ jobs:
           CORE_INPUT: ${{ inputs.core || 'dummy' }}
         run: |
           set -euo pipefail
-          # Push smoke: one known core. Dispatch: choice (dummy → empty).
+          ROOT="$PWD"
+          source ./cores.sh
           if [[ "$EVENT_NAME" == "push" ]]; then
-            echo 'cores=["genesis_plus_gx", "snes9x2010"]' >> "$GITHUB_OUTPUT"
-          elif [[ "$CORE_INPUT" == "dummy" ]]; then
-            echo 'cores=[]' >> "$GITHUB_OUTPUT"
-          elif [[ "$CORE_INPUT" == "all" ]]; then
-            {
-              printf 'cores=['
-              first=1
-              while IFS= read -r line || [[ -n "$line" ]]; do
-                [[ -z "$line" || "$line" =~ ^[[:space:]]*# ]] && continue
-                [[ "$line" != *=* ]] && continue
-                key="${line%%=*}"
-                key="$(printf '%s' "$key" | tr '[:upper:]' '[:lower:]')"
-                [[ -z "$key" ]] && continue
-                if [[ "$first" -eq 1 ]]; then
-                  first=0
-                else
-                  printf ','
-                fi
-                printf '"%s"' "$key"
-              done < cores.env
-              printf ']\n'
-            } >> "$GITHUB_OUTPUT"
+            cores="$(core_matrix genesis_plus_gx snes9x2010)"
           else
-            printf 'cores=["%s"]\n' "$CORE_INPUT" >> "$GITHUB_OUTPUT"
+            cores="$(core_matrix "$CORE_INPUT")"
+            if [[ "$cores" == '["dummy"]' ]]; then
+              cores='[]'
+            fi
           fi
+          printf 'cores=%s\n' "$cores" >> "$GITHUB_OUTPUT"
+      - name: Filter cores for each port
+        id: supported
+        env:
+          CORES: ${{ steps.set.outputs.cores }}
+          EVENT_NAME: ${{ github.event_name }}
+          PLATFORM: ${{ inputs.platform || 'all' }}
+        run: |
+          set -euo pipefail
+          ROOT="$PWD"
+          source ./cores.sh
+          case "$PLATFORM" in
+            all|switch|vita|ps5|wasm) ;;
+            *) echo "Unknown core build platform: $PLATFORM" >&2; exit 1 ;;
+          esac
+
+          requested="$(jq -r '.[]' <<< "$CORES")"
+          ports=()
+          for port in switch vita ps5 wasm; do
+            [[ "$PLATFORM" == "all" || "$PLATFORM" == "$port" ]] || continue
+            port_cores="$requested"
+            if [[ "$EVENT_NAME" == "push" && "$port" == "ps5" ]]; then
+              port_cores="$(core_select_one fceumm | tr '[:upper:]' '[:lower:]')"
+            fi
+
+            supported=()
+            while IFS= read -r core; do
+              [[ -n "$core" ]] || continue
+              if core_supports_port "$port" "$core"; then
+                supported+=("$core")
+              else
+                echo "Skipping $core on $port (no libretro build)"
+              fi
+            done <<< "$port_cores"
+            [[ ${#supported[@]} -gt 0 ]] || continue
+            ports+=("$port")
+            matrix="$(printf '%s\n' "${supported[@]}" | jq -Rsc 'split("\n") | map(select(length > 0))')"
+            printf '%s=%s\n' "$port" "$matrix" >> "$GITHUB_OUTPUT"
+          done
+          ports_json="$(printf '%s\n' "${ports[@]}" | jq -Rsc 'split("\n") | map(select(length > 0))')"
+          printf 'ports=%s\n' "$ports_json" >> "$GITHUB_OUTPUT"
 
   build:
-    name: ${{ matrix.port }} - ${{ matrix.core }}
+    name: ${{ matrix.port }}
     needs: plan
-    if: needs.plan.outputs.cores != '[]'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    if: needs.plan.outputs.ports != '[]'
     strategy:
       fail-fast: false
       matrix:
-        port: [switch, vita, wasm]
-        core: ${{ fromJson(needs.plan.outputs.cores) }}
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Build toolchain image
-        uses: docker/build-push-action@v6
-        with:
-          context: docker
-          file: docker/Dockerfile.${{ matrix.port }}
-          tags: rombundler-${{ matrix.port }}
-          load: true
-          provenance: false
-          platforms: linux/amd64
-          cache-from: type=gha,scope=rombundler-${{ matrix.port }}
-          cache-to: type=gha,mode=max,scope=rombundler-${{ matrix.port }}
-
-      - name: Build core
-        env:
-          SKIP_DOCKER_BUILD: "1"
-        run: bash cores.sh ${{ matrix.port }} '${{ matrix.core }}'
-
-      - name: Link WASM side module
-        if: matrix.port == 'wasm'
-        env:
-          SKIP_DOCKER_BUILD: "1"
-        run: |
-          set -euo pipefail
-          shopt -s nullglob
-          arts=(cores/wasm/*.a cores/wasm/*.bc)
-          if [[ ${#arts[@]} -eq 0 ]]; then
-            echo "no archive under cores/wasm/" >&2
-            exit 1
-          fi
-          for art in "${arts[@]}"; do
-            bash build.sh wasm --side-module "${art}"
-          done
-          ls -lh dist/*.wasm
-
-      - name: Upload archive
-        uses: actions/upload-artifact@v4
-        with:
-          name: core-${{ matrix.port }}-${{ matrix.core }}
-          path: |
-            cores/${{ matrix.port }}/*.a
-            cores/${{ matrix.port }}/*.bc
-          if-no-files-found: error
-          retention-days: 14
-
-      - name: Upload WASM side module
-        if: matrix.port == 'wasm'
-        uses: actions/upload-artifact@v4
-        with:
-          name: wasm-${{ matrix.core }}
-          path: dist/*.wasm
-          if-no-files-found: error
-          retention-days: 14
+        port: ${{ fromJSON(needs.plan.outputs.ports) }}
+    uses: ./.github/workflows/build-cores.yml
+    with:
+      port: ${{ matrix.port }}
+      cores: ${{ needs.plan.outputs[matrix.port] }}
