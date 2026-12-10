@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build a static libretro core inside a port Docker image.
-# Also sourceable: provides core_resolve / core_list_keys (expects ROOT=repo root).
+# Also sourceable: provides catalog lookup and selection helpers (expects ROOT=repo root).
 #
 #   bash cores.sh switch genesis_plus_gx
 #   bash cores.sh vita mgba
@@ -24,7 +24,7 @@ core_list_keys() {
 	local envf="${ROOT}/cores.env"
 	local line key
 	while IFS= read -r line || [[ -n "${line}" ]]; do
-		[[ -z "${line}" || "${line}" =~ ^[[:space:]]*# ]] && continue
+		[[ "${line}" != *=* || "${line}" =~ ^[[:space:]]*# ]] && continue
 		key="${line%%=*}"
 		[[ -n "${key}" ]] && printf '%s\n' "${key}"
 	done < "${envf}"
@@ -55,7 +55,7 @@ core_resolve() {
 
 	want="$(core_normalize_key "${raw}")"
 	while IFS= read -r line || [[ -n "${line}" ]]; do
-		[[ -z "${line}" || "${line}" =~ ^[[:space:]]*# ]] && continue
+		[[ "${line}" != *=* || "${line}" =~ ^[[:space:]]*# ]] && continue
 		key="${line%%=*}"
 		rest="${line#*=}"
 		if [[ "$(core_normalize_key "${key}")" == "${want}" ]]; then
@@ -77,6 +77,33 @@ core_resolve() {
 		fi
 	done < "${envf}"
 	return 1
+}
+
+# Print a registry key, or the built-in dummy name, for a single selection.
+core_select_one() {
+	local raw="${1:-dummy}"
+	if [[ "$(core_normalize_key "${raw}")" == "DUMMY" ]]; then
+		printf '%s\n' dummy
+	elif core_resolve "${raw}"; then
+		printf '%s\n' "${CORE_KEY}"
+	else
+		echo "unknown core '${raw}' (see cores.env)" >&2
+		return 1
+	fi
+}
+
+# Emit lowercase catalog names for a GitHub Actions JSON matrix.
+core_matrix() {
+	local keys="" core key
+	if [[ $# -eq 1 && "$(core_normalize_key "${1:-}")" == "ALL" ]]; then
+		keys="$(core_list_keys)" || return
+	else
+		for core in "$@"; do
+			key="$(core_select_one "${core}")" || return
+			keys+="${key}"$'\n'
+		done
+	fi
+	jq -Rsc 'split("\n") | map(select(length > 0) | ascii_downcase)' <<< "${keys}"
 }
 
 core_supports_port() {

@@ -173,33 +173,17 @@ jobs:
           CORE_INPUT: ${{ inputs.core || 'dummy' }}
         run: |
           set -euo pipefail
-          # Default push smoke list.
+          ROOT="$PWD"
+          source ./cores.sh
           if [[ "$EVENT_NAME" == "push" ]]; then
-            echo 'cores=["genesis_plus_gx", "snes9x2010"]' >> "$GITHUB_OUTPUT"
-          elif [[ "$CORE_INPUT" == "dummy" ]]; then
-            echo 'cores=[]' >> "$GITHUB_OUTPUT"
-          elif [[ "$CORE_INPUT" == "all" ]]; then
-            {
-              printf 'cores=['
-              first=1
-              while IFS= read -r line || [[ -n "$line" ]]; do
-                [[ -z "$line" || "$line" =~ ^[[:space:]]*# ]] && continue
-                [[ "$line" != *=* ]] && continue
-                key="${line%%=*}"
-                key="$(printf '%s' "$key" | tr '[:upper:]' '[:lower:]')"
-                [[ -z "$key" ]] && continue
-                if [[ "$first" -eq 1 ]]; then
-                  first=0
-                else
-                  printf ','
-                fi
-                printf '"%s"' "$key"
-              done < cores.env
-              printf ']\n'
-            } >> "$GITHUB_OUTPUT"
+            cores="$(core_matrix genesis_plus_gx snes9x2010)"
           else
-            printf 'cores=["%s"]\n' "$CORE_INPUT" >> "$GITHUB_OUTPUT"
+            cores="$(core_matrix "$CORE_INPUT")"
+            if [[ "$cores" == '["dummy"]' ]]; then
+              cores='[]'
+            fi
           fi
+          printf 'cores=%s\n' "$cores" >> "$GITHUB_OUTPUT"
       - name: Filter cores for each port
         id: supported
         env:
@@ -208,6 +192,7 @@ jobs:
           PLATFORM: ${{ inputs.platform || 'all' }}
         run: |
           set -euo pipefail
+          ROOT="$PWD"
           source ./cores.sh
           case "$PLATFORM" in
             all|switch|vita|ps5|wasm) ;;
@@ -220,7 +205,7 @@ jobs:
             [[ "$PLATFORM" == "all" || "$PLATFORM" == "$port" ]] || continue
             port_cores="$requested"
             if [[ "$EVENT_NAME" == "push" && "$port" == "ps5" ]]; then
-              port_cores=fceumm
+              port_cores="$(core_select_one fceumm | tr '[:upper:]' '[:lower:]')"
             fi
 
             supported=()

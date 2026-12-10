@@ -45,6 +45,7 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       matrix: ${{ steps.select.outputs.matrix }}
+      core: ${{ steps.select.outputs.core }}
     steps:
       - uses: actions/checkout@v4
       - id: select
@@ -60,14 +61,17 @@ jobs:
             echo "Unknown build platform: $PLATFORM" >&2
             exit 1
           }
+          ROOT="$PWD"
           source ./cores.sh
+          core="$(core_select_one "$CORE")"
           ports="$(jq -r '.include[].platform' <<< "$matrix" | sort -u)"
           while IFS= read -r port; do
-            if ! core_supports_port "$port" "$CORE"; then
-              echo "$CORE has no libretro build for $port. Select a compatible platform." >&2
+            if ! core_supports_port "$port" "$core"; then
+              echo "$core has no libretro build for $port. Select a compatible platform." >&2
               exit 1
             fi
           done <<< "$ports"
+          printf 'core=%s\n' "$core" >> "$GITHUB_OUTPUT"
           printf 'matrix=%s\n' "$matrix" >> "$GITHUB_OUTPUT"
 
   build:
@@ -114,7 +118,7 @@ jobs:
       - name: Build
         env:
           SKIP_DOCKER_BUILD: "1"
-          CORE_NAME_INPUT: ${{ inputs.core || '' }}
+          CORE_KEY: ${{ needs.plan.outputs.core }}
         run: |
           set -euo pipefail
           args=(${{ matrix.platform }})
@@ -122,17 +126,10 @@ jobs:
             args+=(${{ matrix.extra }})
           fi
           core_slug=dummy
-          if [[ -n "${CORE_NAME_INPUT}" && "${CORE_NAME_INPUT}" != "dummy" ]]; then
+          if [[ "${CORE_KEY}" != "dummy" ]]; then
             case "${{ matrix.platform }}" in
               switch|vita|ps5|wasm)
-                args+=(--fetch-core "${CORE_NAME_INPUT}")
-                ROOT="${PWD}"
-                # shellcheck disable=SC1091
-                source ./cores.sh
-                if ! core_resolve "${CORE_NAME_INPUT}"; then
-                  echo "unknown core '${CORE_NAME_INPUT}' (see cores.env)" >&2
-                  exit 1
-                fi
+                args+=(--fetch-core "${CORE_KEY}")
                 core_slug="${CORE_KEY}"
                 ;;
             esac
