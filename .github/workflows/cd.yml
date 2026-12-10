@@ -5,6 +5,20 @@ on:
     types: [created]
   workflow_dispatch:
     inputs:
+      platform:
+        description: Build platform
+        type: choice
+        required: true
+        default: ps5
+        options:
+          - all
+          - linux
+          - windows
+          - macos
+          - switch
+          - vita
+          - ps5
+          - wasm
       core:
         description: "Libretro core (dummy = color bars; all = every name in cores.env)"
         type: choice
@@ -127,7 +141,7 @@ on:
           - zeebx
 
 concurrency:
-  group: cd-${{ github.workflow }}-${{ github.ref }}
+  group: cd-${{ github.workflow }}-${{ github.ref }}-${{ inputs.platform || 'all' }}-${{ inputs.core || 'dummy' }}
   cancel-in-progress: true
 
 jobs:
@@ -182,10 +196,12 @@ jobs:
     with:
       publish_release: ${{ github.event_name == 'release' }}
       core: ${{ matrix.core == 'dummy' && '' || matrix.core }}
+      platform: ${{ inputs.platform || 'all' }}
     secrets: inherit
 
   wasm-cores:
     name: wasm ${{ matrix.core }}
+    if: ${{ github.event_name == 'release' || inputs.platform == 'all' || inputs.platform == 'wasm' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     permissions:

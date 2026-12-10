@@ -93,6 +93,6 @@ Names live in [`cores.env`](cores.env) (`NAME=git-url,branch,command`). Add a li
 
 CI: [`.github/workflows/cores.yml`](.github/workflows/cores.yml) — on **workflow_dispatch**, pick a core from the dropdown (`dummy` skips, `all` builds every name in `cores.env`). Push smoke tests build `genesis_plus_gx` and `snes9x2010` for Switch, Vita, and WASM, and `fceumm` for PS5. PS5 artifacts include the core and any bundled system files. The WASM job also links the chosen core into a droppable side module.
 
-CD ([`.github/workflows/cd.yml`](.github/workflows/cd.yml)): on **workflow_dispatch**, same core dropdown (`dummy` pre-selected = bundled bars; `all` = one CI matrix entry per `cores.env` name). GitHub **release** still publishes with the dummy core by default, and also builds droppable WASM side modules for `genesis_plus_gx` and `snes9x2010`.
+Manual [CI](.github/workflows/ci.yml) and [CD](.github/workflows/cd.yml) runs offer a platform dropdown. CI defaults to `all`. CD defaults to `ps5` with the HAMOOPI core. Choose `switch` or `ps5` when building HAMOOPI. Push, pull request, and release builds continue to target all platforms with the demo core. The CD job for WASM side modules runs for `wasm`, `all`, and releases.
 
 Per-port notes: [doc/desktop.md](doc/desktop.md), [doc/switch.md](doc/switch.md), [doc/vita.md](doc/vita.md), [doc/ps5.md](doc/ps5.md), [doc/wasm.md](doc/wasm.md).
