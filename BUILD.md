@@ -32,7 +32,7 @@ Run `make shell PORT=psp` to enter the toolchain container with the repository m
 
 ### Dev Containers
 
-Zed, VS Code, and Cursor can use [Dev Containers](https://containers.dev/) (`.devcontainer/`). Default is Linux; pick **Windows (MinGW)**, **macOS (osxcross)**, **Switch (devkitA64)**, **Vita (vitasdk)**, or **WASM (Emscripten)** in the config picker.
+Zed, VS Code, and Cursor can use [Dev Containers](https://containers.dev/) (`.devcontainer/`). Linux is the default. Use the configuration picker to select the port's toolchain. The container builds from the port's Dockerfile and mounts the repository at `/src`.
 
 ## Adding a port
 
@@ -42,6 +42,7 @@ Use a lowercase ID made of letters and digits. Put the port's files in the follo
 - `ports/<id>/makefile.libretro` declares libretro recipes for ports that build cores from the catalog.
 - `ports/<id>/platform.cmake` selects the CMake frontend and sets the bundle platform and architecture.
 - `docker/Dockerfile.<id>` provides the toolchain image.
+- `.devcontainer/<id>/devcontainer.json` exposes the toolchain in the editor's configuration picker.
 
 For example, save this as `ports/example/Makefile`:
 
