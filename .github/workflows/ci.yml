@@ -119,6 +119,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=rombundler-${{ matrix.platform }}
 
       - name: Build
+        id: build
         env:
           SKIP_DOCKER_BUILD: "1"
           CORE_KEY: ${{ matrix.core }}
@@ -128,17 +129,11 @@ jobs:
           set -euo pipefail
           printf 'CORE_SLUG=%s\n' "$CORE_KEY" >> "$GITHUB_ENV"
           make -C "ports/$PORT" VARIANT="$VARIANT" CORE="$CORE_KEY"
-
-      - name: Verify PS4 package
-        if: matrix.platform == 'ps4'
-        run: |
-          set -euo pipefail
-          for pkg in dist/ROMBundler-PS4-*/ROMBundler.pkg; do
-            test "$(od -An -tx1 -N4 "$pkg" | tr -d ' \n')" = 7f434e54
-          done
+          artifact_path="$(make --no-print-directory -s -C "ports/$PORT" artifact-path VARIANT="$VARIANT")"
+          printf 'artifact_path=%s\n' "$artifact_path" >> "$GITHUB_OUTPUT"
 
       - name: Prepare distribution ZIP
-        if: ${{ matrix.platform == 'ps5' || inputs.publish_release }}
+        if: inputs.publish_release
         run: |
           set -euo pipefail
           shopt -s nullglob
@@ -146,11 +141,7 @@ jobs:
           for dir in dist/ROMBundler-*; do
             [ -d "${dir}" ] || continue
             found=1
-            if [[ "${dir}" == dist/ROMBundler-PS5-* ]]; then
-              unzip -tq "${dir}/rombundler-ps5-title.zip"
-              cp "${dir}/rombundler-ps5-title.zip" "${dir}.zip"
-              continue
-            fi
+            [ -f "${dir}.zip" ] && continue
             python3 - "${dir}" << 'PY'
           import pathlib, sys, zipfile
           src = pathlib.Path(sys.argv[1])
@@ -167,7 +158,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ROMBundler-${{ matrix.artifact }}-${{ env.CORE_SLUG }}
-          path: ${{ matrix.platform == 'ps5' && 'dist/ROMBundler-PS5-*.zip' || 'dist/ROMBundler-*/*' }}
+          path: ${{ steps.build.outputs.artifact_path }}
           if-no-files-found: error
           retention-days: 14
 

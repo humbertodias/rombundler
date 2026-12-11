@@ -163,7 +163,7 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       builds: ${{ steps.set.outputs.builds }}
-      wasm_cores: ${{ steps.set.outputs.wasm_cores }}
+      wasm_build: ${{ steps.set.outputs.wasm_build }}
     steps:
       - uses: actions/checkout@v4
       - id: set
@@ -192,53 +192,16 @@ jobs:
     secrets: inherit
 
   wasm-cores:
-    name: wasm ${{ matrix.core }}
+    name: wasm
     needs: plan
-    if: needs.plan.outputs.wasm_cores != '[]'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    if: needs.plan.outputs.wasm_build != 'null'
+    uses: ./.github/workflows/build-cores.yml
     permissions:
       contents: write
-    strategy:
-      fail-fast: false
-      matrix:
-        core: ${{ fromJSON(needs.plan.outputs.wasm_cores) }}
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Build toolchain image
-        uses: docker/build-push-action@v6
-        with:
-          context: docker
-          file: docker/Dockerfile.wasm
-          tags: rombundler-wasm
-          load: true
-          provenance: false
-          platforms: linux/amd64
-          cache-from: type=gha,scope=rombundler-wasm
-          cache-to: type=gha,mode=max,scope=rombundler-wasm
-
-      - name: Build side module
-        env:
-          SKIP_DOCKER_BUILD: "1"
-          CORE_NAME: ${{ matrix.core }}
-        run: make -C ports/wasm -f makefile.libretro side-module CORE="$CORE_NAME"
-
-      - name: Upload
-        uses: actions/upload-artifact@v4
-        with:
-          name: wasm-${{ matrix.core }}
-          path: dist/*.wasm
-          if-no-files-found: error
-          retention-days: 14
-
-      - name: Upload Release Asset
-        if: ${{ github.event_name == 'release' }}
-        uses: alexellis/upload-assets@0.4.1
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        with:
-          asset_paths: '["./dist/*.wasm"]'
+    with:
+      port: ${{ fromJSON(needs.plan.outputs.wasm_build).port }}
+      runner: ${{ fromJSON(needs.plan.outputs.wasm_build).runner }}
+      docker_platforms: ${{ fromJSON(needs.plan.outputs.wasm_build).docker_platforms }}
+      cores: ${{ fromJSON(needs.plan.outputs.wasm_build).cores }}
+      upload_archive: false
+      publish_release: ${{ github.event_name == 'release' }}

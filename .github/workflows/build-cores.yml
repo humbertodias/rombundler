@@ -15,6 +15,12 @@ on:
       cores:
         required: true
         type: string
+      upload_archive:
+        type: boolean
+        default: true
+      publish_release:
+        type: boolean
+        default: false
 
 jobs:
   build:
@@ -57,6 +63,7 @@ jobs:
           make -C "ports/$PORT" -f makefile.libretro "$target" CORE="$CORE"
 
       - name: Locate core output
+        if: inputs.upload_archive
         id: archive
         env:
           PORT: ${{ inputs.port }}
@@ -71,6 +78,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       - name: Upload core
+        if: inputs.upload_archive
         uses: actions/upload-artifact@v4
         with:
           name: core-${{ inputs.port }}-${{ matrix.core }}
@@ -86,3 +94,11 @@ jobs:
           path: dist/*.wasm
           if-no-files-found: error
           retention-days: 14
+
+      - name: Upload WASM Release Asset
+        if: inputs.port == 'wasm' && inputs.publish_release
+        uses: alexellis/upload-assets@0.4.1
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        with:
+          asset_paths: '["./dist/*.wasm"]'

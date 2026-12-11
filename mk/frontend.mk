@@ -29,8 +29,12 @@ export CORE CORE_LIB ROM SIDE_MODULE ROMBUNDLER_CORE_NAME PORT_ROM_VAR PORT_CORE
 
 # The build recipe also runs CMake, so suppress the whole recipe on make -n.
 BUILD_CORE = $(MAKE) --no-print-directory -f "$(LIBRETRO_MAKEFILE)" build SKIP_DOCKER_BUILD=1
+POST_BUILD = $(MAKE) --no-print-directory -f "$(FRONTEND_MAKEFILE)" $(PORT_POST_BUILD)
 
-.PHONY: build shell sdk loader side-module validate
+.PHONY: build shell sdk loader side-module validate artifact-path
+artifact-path:
+	@printf '%s\n' '$(or $(PORT_ARTIFACT_PATH),dist/ROMBundler-*/*)'
+
 validate:
 	@set -eu; cd "$(INPUT_DIR)"; \
 	if [ "$$CORE" != dummy ] && [ -n "$$CORE_LIB" ]; then echo 'Use CORE or CORE_LIB individually' >&2; exit 1; fi; \
@@ -88,7 +92,8 @@ build: prepare-image
 	  $(if $(PORT_ROM_VAR),"-D$(PORT_ROM_VAR)=$$rom_path") \
 	  $(if $(PORT_CORE_PACKAGE_VAR),"-D$(PORT_CORE_PACKAGE_VAR)=$$package") \
 	  $(if $(PORT_WASM),-DROMBUNDLER_WASM_DYNAMIC=$(if $(filter 1,$(LOADER)),ON,OFF)); \
-	$(DOCKER_RUN) -w /src "$$@" "$(IMAGE)" cmake $(CMAKE_BUILD)
+	$(DOCKER_RUN) -w /src "$$@" "$(IMAGE)" cmake $(CMAKE_BUILD); \
+	$(if $(PORT_POST_BUILD),cd "$(ROOT)/ports/$(PORT)"; $(POST_BUILD) BUNDLE_CORE="$$name",:)
 
 shell sdk: prepare-image
 	@printf '%s\n' 'cmake $(CMAKE_CONFIGURE) && cmake $(CMAKE_BUILD)'

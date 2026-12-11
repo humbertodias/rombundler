@@ -98,6 +98,12 @@ def frontend_rows(pairs, ports):
     return [dict(row, core=core) for name, core in pairs for row in ports[name]["entries"]]
 
 
+def core_build(port, cores, ports):
+    row = ports[port]["entries"][0]
+    return dict(port=port, runner=row["runner"], docker_platforms=row["docker_platforms"],
+                cores=compact([core.lower() for core in cores]))
+
+
 def plan(action):
     ports = read_ports()
     platform = os.environ.get("PLATFORM") or "all"
@@ -134,7 +140,8 @@ def plan(action):
         else:
             wasm_cores = [core for name, core in pairs if name == "wasm" and core != "dummy"]
         print("builds=" + compact(builds))
-        print("wasm_cores=" + compact([core.lower() for core in wasm_cores]))
+        wasm_build = core_build("wasm", wasm_cores, selected) if wasm_cores else None
+        print("wasm_build=" + compact(wasm_build))
         return
 
     if action == "cores-plan":
@@ -142,12 +149,8 @@ def plan(action):
             raise ValueError(f"No libretro build for {platform}")
         by_port = {}
         for name, core in select_pairs(selected, requested, methods, push=event == "push", standalone=True):
-            by_port.setdefault(name, []).append(core.lower())
-        builds = []
-        for name, cores in by_port.items():
-            row = selected[name]["entries"][0]
-            builds.append(dict(port=name, runner=row["runner"],
-                               docker_platforms=row["docker_platforms"], cores=compact(cores)))
+            by_port.setdefault(name, []).append(core)
+        builds = [core_build(name, cores, selected) for name, cores in by_port.items()]
         print("builds=" + compact(builds))
         return
     raise ValueError(f"Unknown planner: {action}")
