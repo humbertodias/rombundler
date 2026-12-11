@@ -1,5 +1,4 @@
 PORT_MAKE_PLATFORM := wii
-PORT_ALLOWED_CORES := DUMMY FCEUMM
-PORT_PUSH_CORES := fceumm
 
-include ../../mk/port.mk
+include port.mk
+include ../../mk/port.mk ../../mk/libretro.mk

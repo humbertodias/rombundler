@@ -1,6 +1,5 @@
 PORT_MAKE_PLATFORM := ps2
-PORT_ALLOWED_CORES := DUMMY FCEUMM
-PORT_PUSH_CORES := fceumm
 PORT_CORE_MAKE_FLAGS := PATH="$$PS2DEV/ee/bin:$$PATH" PLATFORM_DEFINES="-D_EE -G0 -DFRONTEND_SUPPORTS_RGB888"
 
-include ../../mk/port.mk
+include port.mk
+include ../../mk/port.mk ../../mk/libretro.mk

@@ -38,8 +38,9 @@ Zed, VS Code, and Cursor can use [Dev Containers](https://containers.dev/) (`.de
 
 Use a lowercase ID made of letters and digits. Put the port's files in the following locations.
 
-- `ports/<id>/Makefile` declares the frontend toolchain, ROM support and CI targets.
+- `ports/<id>/Makefile` declares the frontend toolchain and ROM support.
 - `ports/<id>/makefile.libretro` declares libretro recipes for ports that build cores from the catalog.
+- `ports/<id>/port.mk` holds shared settings, including CI targets, for ports with libretro.
 - `ports/<id>/platform.cmake` selects the CMake frontend and sets the bundle platform and architecture.
 - `docker/Dockerfile.<id>` provides the toolchain image.
 - `.devcontainer/<id>/devcontainer.json` exposes the toolchain in the editor's configuration picker.
@@ -52,12 +53,12 @@ PORT_ROM_VAR := ROMBUNDLER_EXAMPLE_ROM
 PORT_LOCAL_DOCKER_PLATFORM := linux/amd64
 CI_ARTIFACT := example-powerpc
 
-include ../../mk/port.mk
+include ../../mk/port.mk ../../mk/frontend.mk
 ```
 
 A single CI target needs only `CI_ARTIFACT`. The defaults are `ubuntu-24.04`, 90 minutes and `linux/amd64`. Set `CI_RUNNER`, `CI_TIMEOUT` or `CI_DOCKER_PLATFORM` to override them. Use `CI_ROWS` for multiple targets. Each row contains artifact, runner, variant, timeout and Docker platform, separated by `|`. Separate rows with spaces.
 
-A libretro port adds `makefile.libretro` in the same directory. Declare `PORT_MAKE_PLATFORM` and optionally `PORT_ALLOWED_CORES`, `PORT_EXCLUDED_CORES` and `PORT_CORE_MAKE_FLAGS`. An empty allowlist enables the full catalog. Both files end with `include ../../mk/port.mk`. The shared rules get the platform ID from the directory name.
+A libretro port adds `makefile.libretro` and `port.mk` in the same directory. Put shared image settings, core compatibility and CI targets in `port.mk`. Include it before the shared rules in both entry Makefiles. The frontend uses `include ../../mk/port.mk ../../mk/frontend.mk`, and libretro uses `include ../../mk/port.mk ../../mk/libretro.mk`. Set `PORT_MAKE_PLATFORM` and any `PORT_CORE_MAKE_FLAGS` in `makefile.libretro`. An empty `PORT_ALLOWED_CORES` in `port.mk` enables the full catalog. The shared rules get the platform ID from the directory name.
 
 For a new port that requires explicit CMake selection, put this guard at the top of its platform module:
 

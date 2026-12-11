@@ -1,7 +1,5 @@
-PORT_ALLOWED_CORES := DUMMY HAMOOPI
 PORT_MAKE_PLATFORM := orbis
-PORT_PUSH_CORES := hamoopi
 PORT_HAMOOPI_GENERATOR := "Unix Makefiles"
-PORT_HAMOOPI_TOOLCHAIN := -DCMAKE_TOOLCHAIN_FILE=platforms/ps4/ps4dev.cmake -DHAMOOPI_PS4=ON
 
-include ../../mk/port.mk
+include port.mk
+include ../../mk/port.mk ../../mk/libretro.mk
