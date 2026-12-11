@@ -10,10 +10,16 @@ CORE_DIR = ports/$(PORT)
 export PLATFORM CORE CORE_INPUT EVENT_NAME
 export REGISTRY_MAKE := $(MAKE)
 
-.PHONY: help build image shell sdk loader side-module libretro upload-path metadata port-matrix ci-plan cd-plan cores-plan check-dropdowns $(PORTS)
+.PHONY: help build clean image shell sdk loader side-module libretro upload-path metadata port-matrix ci-plan cd-plan cores-plan check-dropdowns $(PORTS)
 help:
 	@printf '%s\n' 'make <port> [CORE=<name>|CORE_LIB=<file>] [ROM=<file>] [VARIANT=<variant>]' \
-	  'make libretro PORT=<port> CORE=<name>' 'Ports: $(PORTS)'
+	  'make libretro PORT=<port> CORE=<name>' 'make clean' 'Ports: $(PORTS)'
+
+clean:
+	@set -e; for dir in ./build-* ./dist; do \
+	  [ -d "$$dir" ] || continue; \
+	  $(RM) -r -- "$$dir"; \
+	done
 
 build image shell sdk loader side-module $(PORTS):
 	@test -f "$(PORT_DIR)/Makefile" || { echo 'Unknown port: $(BUILD_PORT)' >&2; exit 1; }

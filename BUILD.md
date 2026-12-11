@@ -28,6 +28,8 @@ Each command runs CMake inside the corresponding toolchain image. The existing C
 
 Make refreshes a CMake cache that still points to a toolchain in the old layout. With direct CMake, run `cmake --fresh --preset <name>` once for an existing build directory.
 
+Run `make clean` from the repository root to remove the `build-*/` directories and `dist/`. Compiled Libretro cores stay in `cores/`.
+
 ### Toolchain shell
 
 Run `make shell PORT=psp` to enter the toolchain container with the repository mounted at `/src`. The command prints the CMake invocation for that port. `sdk` is an alias for `shell`.
