@@ -35,6 +35,13 @@ if (CMAKE_SYSTEM_NAME STREQUAL "tvOS")
 endif ()
 target_compile_definitions (rombundler PRIVATE ROMBUNDLER_APPLE_MOBILE=1 ROMBUNDLER_SOFTWARE_VIDEO=1)
 target_link_libraries (rombundler PRIVATE ${ROMBUNDLER_CORE_LIBRARY} SDL3::SDL3-static)
+if (CMAKE_SYSTEM_NAME STREQUAL "tvOS")
+  set (APPLE_BUNDLE_IDENTIFIER "org.rombundler.tvos")
+  set (APPLE_DEVICE_FAMILIES "<integer>3</integer>")
+else ()
+  set (APPLE_BUNDLE_IDENTIFIER "org.rombundler.ios")
+  set (APPLE_DEVICE_FAMILIES "<integer>1</integer><integer>2</integer>")
+endif ()
 set_target_properties (rombundler PROPERTIES
   MACOSX_BUNDLE TRUE OUTPUT_NAME ROMBundler
   MACOSX_BUNDLE_INFO_PLIST "${_platform}/Info.plist.in"
