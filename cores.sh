@@ -109,7 +109,8 @@ core_matrix() {
 core_supports_port() {
 	case "$1:$(core_normalize_key "$2")" in
 		ps4:HAMOOPI|ps4:DUMMY) return 0 ;;
-		ps4:*|vita:HAMOOPI|wasm:HAMOOPI) return 1 ;;
+		psp:DUMMY|psp:FCEUMM) return 0 ;;
+		psp:*|ps4:*|vita:HAMOOPI|wasm:HAMOOPI) return 1 ;;
 		*) return 0 ;;
 	esac
 }
@@ -204,7 +205,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 cd "${ROOT}"
 
-USAGE="usage: $0 switch|vita|ps4|ps5|wasm <core_name>
+USAGE="usage: $0 switch|vita|psp|ps4|ps5|wasm <core_name>
 examples:
   $0 switch genesis_plus_gx
   $0 vita genesis
@@ -222,6 +223,7 @@ fi
 case "${PORT}" in
 	switch) MAKE_PLATFORM=libnx ;;
 	vita) MAKE_PLATFORM=vita ;;
+	psp) MAKE_PLATFORM=psp1 ;;
 	ps4) MAKE_PLATFORM=orbis ;;
 	ps5) MAKE_PLATFORM=unix ;; # Prospero cross-compiles the portable Unix recipes.
 	wasm) MAKE_PLATFORM=emscripten ;;
@@ -264,7 +266,7 @@ elif [[ "${PORT}" == "ps4" ]]; then
 	IMAGE="${ROMBUNDLER_PS4_IMAGE:-${IMAGE}}"
 fi
 DOCKER_PLATFORM=()
-if [[ "${PORT}" == "switch" || "${PORT}" == "wasm" || "${PORT}" == "ps4" ]]; then
+if [[ "${PORT}" == "switch" || "${PORT}" == "wasm" || "${PORT}" == "psp" || "${PORT}" == "ps4" ]]; then
 	DOCKER_PLATFORM=(--platform linux/amd64)
 fi
 
@@ -288,6 +290,9 @@ if [[ "${HAMOOPI}" == "1" ]]; then
 	cmake --install build-core --component HAMOOPI_Libretro --prefix build-core/libretro'
 else
 	RUN_CMD="$(core_assemble_cmd)"
+fi
+if [[ "${PORT}" == "psp" ]]; then
+	RUN_CMD='export PATH="$PSPDEV/bin:$PATH"; '"${RUN_CMD}"
 fi
 
 echo "image: ${IMAGE}"
