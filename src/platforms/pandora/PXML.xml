@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PXML xmlns="http://openpandora.org/namespaces/PXML">
+  <package id="rombundler">
+    <version major="1" minor="0" release="0" build="0"/>
+    <title lang="en_US">ROM Bundler</title>
+  </package>
+  <application id="rombundler" appdata="rombundler">
+    <exec command="./rombundler"/>
+    <title lang="en_US">ROM Bundler</title>
+    <description lang="en_US">Bundled Libretro frontend.</description>
+    <clockspeed frequency="600"/>
+  </application>
+</PXML>
