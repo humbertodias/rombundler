@@ -8,6 +8,9 @@
 struct config;
 
 int platform_boot(struct config *cfg);
+#ifdef ROMBUNDLER_WII
+void wii_set_app_directory(const char *executable);
+#endif
 #ifdef ROMBUNDLER_WASM_DYNAMIC
 /* Async dlopen of a side module, then ready(). */
 void platform_open_core_then(const char *path, void (*ready)(void));

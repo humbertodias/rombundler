@@ -109,7 +109,8 @@ core_matrix() {
 core_supports_port() {
 	case "$1:$(core_normalize_key "$2")" in
 		ps4:HAMOOPI|ps4:DUMMY) return 0 ;;
-		ps4:*|vita:HAMOOPI|wasm:HAMOOPI) return 1 ;;
+		wii:DUMMY|wii:FCEUMM) return 0 ;;
+		wii:*|ps4:*|vita:HAMOOPI|wasm:HAMOOPI) return 1 ;;
 		*) return 0 ;;
 	esac
 }
@@ -204,7 +205,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 cd "${ROOT}"
 
-USAGE="usage: $0 switch|vita|ps4|ps5|wasm <core_name>
+USAGE="usage: $0 switch|wii|vita|ps4|ps5|wasm <core_name>
 examples:
   $0 switch genesis_plus_gx
   $0 vita genesis
@@ -220,6 +221,7 @@ if [[ -z "${PORT}" || -z "${RAW}" ]]; then
 fi
 
 case "${PORT}" in
+	wii) MAKE_PLATFORM=wii ;;
 	switch) MAKE_PLATFORM=libnx ;;
 	vita) MAKE_PLATFORM=vita ;;
 	ps4) MAKE_PLATFORM=orbis ;;
@@ -264,7 +266,7 @@ elif [[ "${PORT}" == "ps4" ]]; then
 	IMAGE="${ROMBUNDLER_PS4_IMAGE:-${IMAGE}}"
 fi
 DOCKER_PLATFORM=()
-if [[ "${PORT}" == "switch" || "${PORT}" == "wasm" || "${PORT}" == "ps4" ]]; then
+if [[ "${PORT}" == "switch" || "${PORT}" == "wasm" || "${PORT}" == "wii" || "${PORT}" == "ps4" ]]; then
 	DOCKER_PLATFORM=(--platform linux/amd64)
 fi
 
