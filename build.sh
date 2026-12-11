@@ -30,9 +30,9 @@ cd "${ROOT}"
 # shellcheck disable=SC1091
 source "${ROOT}/cores.sh"
 
-USAGE="usage: $0 linux|windows|macos|tvos|switch|vita|ps4|ps5|wasm [shell|sdk] [--core core.a] [--fetch-core name] [--rom file]
+USAGE="usage: $0 linux|windows|macos|tvos|switch|vita|ps3|ps4|ps5|wasm [shell|sdk] [--core core.a] [--fetch-core name] [--rom file]
        $0 macos [x86_64|arm64] [shell|sdk]
-       $0 switch|vita|ps4|ps5|wasm /path/to/core_libretro.a
+       $0 switch|vita|ps3|ps4|ps5|wasm /path/to/core_libretro.a
        $0 switch|vita|wasm --fetch-core genesis_plus_gx
        $0 ps5 --fetch-core hamoopi
        $0 wasm --fetch-core genesis --rom game.md
@@ -53,7 +53,7 @@ if [[ "${PLATFORM}" == *-* ]]; then
 fi
 
 case "${PLATFORM}" in
-  linux|windows|macos|tvos|switch|vita|ps4|ps5|wasm) ;;
+  linux|windows|macos|tvos|switch|vita|ps3|ps4|ps5|wasm) ;;
   *)
     echo "${USAGE}" >&2
     exit 1
@@ -70,6 +70,7 @@ ROM_FILE=""
 case "${PLATFORM}" in
   wasm) ROM_FILE="${ROMBUNDLER_WASM_ROM:-}" ;;
   tvos) ROM_FILE="${ROMBUNDLER_APPLE_ROM:-}" ;;
+  ps3) ROM_FILE="${ROMBUNDLER_PS3_ROM:-}" ;;
   ps4) ROM_FILE="${ROMBUNDLER_PS4_ROM:-}" ;;
   ps5) ROM_FILE="${ROMBUNDLER_PS5_ROM:-}" ;;
 esac
@@ -223,8 +224,8 @@ if [[ -n "${SIDE_MODULE}" ]]; then
 fi
 
 if [[ -n "${ROM_FILE}" ]]; then
-  if [[ "${PLATFORM}" != "wasm" && "${PLATFORM}" != "tvos" && "${PLATFORM}" != "ps4" && "${PLATFORM}" != "ps5" ]]; then
-    echo "--rom is only supported for the tvOS, WASM, PS4, and PS5 ports" >&2
+  if [[ "${PLATFORM}" != "wasm" && "${PLATFORM}" != "tvos" && "${PLATFORM}" != "ps3" && "${PLATFORM}" != "ps4" && "${PLATFORM}" != "ps5" ]]; then
+    echo "--rom is only supported for the tvOS, WASM, PS3, PS4, and PS5 ports" >&2
     exit 1
   fi
   if [[ ! -f "${ROM_FILE}" ]]; then
@@ -246,7 +247,7 @@ elif [[ "${PLATFORM}" == "ps4" ]]; then
   IMAGE="${ROMBUNDLER_PS4_IMAGE:-${IMAGE}}"
 fi
 DOCKER_PLATFORM=()
-if [[ "${PLATFORM}" == "switch" || "${PLATFORM}" == "wasm" || "${PLATFORM}" == "tvos" || "${PLATFORM}" == "ps4" ]]; then
+if [[ "${PLATFORM}" == "switch" || "${PLATFORM}" == "wasm" || "${PLATFORM}" == "tvos" || "${PLATFORM}" == "ps3" || "${PLATFORM}" == "ps4" ]]; then
   # Host tools / official images are x86_64
   DOCKER_PLATFORM=(--platform linux/amd64)
 fi
@@ -412,6 +413,8 @@ CMAKE_ROM_ARGS=()
 CMAKE_WASM_ARGS=()
 if [[ "${PLATFORM}" == "tvos" ]]; then
   CMAKE_ROM_ARGS=(-DROMBUNDLER_APPLE_ROM="${ROM_CMAKE_PATH}")
+elif [[ "${PLATFORM}" == "ps3" ]]; then
+  CMAKE_ROM_ARGS=(-DROMBUNDLER_PS3_ROM="${ROM_CMAKE_PATH}")
 elif [[ "${PLATFORM}" == "ps5" ]]; then
   CMAKE_ROM_ARGS=(-DROMBUNDLER_PS5_ROM="${ROM_CMAKE_PATH}" -DROMBUNDLER_PS5_CORE_PACKAGE="${NATIVE_CORE_PACKAGE}")
 elif [[ "${PLATFORM}" == "ps4" ]]; then
