@@ -6,4 +6,4 @@ PORT_ROM_VAR := ROMBUNDLER_PS4_ROM
 
 CI_ARTIFACT := ps4-x86_64
 
-include mk/port.mk
+include ../../mk/port.mk

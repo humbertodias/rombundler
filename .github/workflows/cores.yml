@@ -150,7 +150,8 @@ on:
       - Makefile
       - 'mk/**'
       - cores.env
-      - 'ports/**/makefile.*'
+      - 'ports/*/Makefile'
+      - 'ports/*/makefile.libretro'
       - 'docker/Dockerfile.*'
       - .github/workflows/cores.yml
       - .github/workflows/build-cores.yml

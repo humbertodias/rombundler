@@ -2,14 +2,12 @@
 ifndef PORT_LOADED
 PORT_LOADED := 1
 .DEFAULT_GOAL := build
-ENTRY := $(notdir $(firstword $(MAKEFILE_LIST)))
-override PORT := $(lastword $(subst ., ,$(ENTRY)))
-ROOT := $(CURDIR)
-PORT_DIR := ports/$(PORT)
-FRONTEND_MAKEFILE := $(PORT_DIR)/makefile.$(PORT)
-LIBRETRO_MAKEFILE := $(wildcard $(PORT_DIR)/makefile.libretro.$(PORT))
+override PORT := $(lastword $(notdir $(CURDIR)))
+ROOT := $(abspath ../..)
+FRONTEND_MAKEFILE := Makefile
+LIBRETRO_MAKEFILE := $(wildcard makefile.libretro)
 
-ifneq ($(filter makefile.libretro.%,$(ENTRY)),)
+ifeq ($(notdir $(firstword $(MAKEFILE_LIST))),makefile.libretro)
 PORT_RULES := libretro
 include $(FRONTEND_MAKEFILE)
 else
@@ -18,7 +16,7 @@ ifneq ($(LIBRETRO_MAKEFILE),)
 include $(LIBRETRO_MAKEFILE)
 endif
 endif
-include versions.env
+include ../../versions.env
 
 DOCKER ?= docker
 PORT_GENERATOR ?= Ninja
@@ -41,5 +39,5 @@ prepare-image: $(if $(filter 1,$(SKIP_DOCKER_BUILD)),,image)
 metadata:
 	@printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' '$(PORT)' '$(CI_ROWS)' '$(PORT_ALLOWED_CORES)' '$(PORT_EXCLUDED_CORES)' '$(PORT_PUSH_CORES)' '$(PORT_SKIP_UNSUPPORTED_ALL)' '$(if $(LIBRETRO_MAKEFILE),1,0)'
 
-include mk/$(PORT_RULES).mk
+include ../../mk/$(PORT_RULES).mk
 endif

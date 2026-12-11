@@ -14,13 +14,13 @@ Ports live in separate Docker images. GNU Make and [Docker](https://www.docker.c
 ## Docker builds
 
 ```shell
-make psp
-make psp CORE=fceumm ROM=game.nes
-make ps5 CORE_LIB=/path/to/core.a
-make tvos VARIANT=simulator
+make -C ports/psp
+make -C ports/psp CORE=fceumm ROM=/path/to/game.nes
+make -C ports/psp -f makefile.libretro CORE=fceumm
+make -C ports/tvos VARIANT=simulator
 ```
 
-`make build PORT=psp` is the explicit form of `make psp`.
+From the repository root, `make psp` and `make build PORT=psp` are shortcuts for the frontend build. With `-C`, relative paths for `ROM`, `CORE_LIB` and `SIDE_MODULE` start in the selected port directory. The root shortcuts resolve paths from the repository root.
 
 Set `CORE` to a name in [`cores.env`](cores.env) to compile a static core in the port's toolchain image. Use `CORE_LIB` to link an existing archive and `ROM` to include a game on ports that support it. `make loader PORT=wasm` builds the GitHub Pages loader. `make side-module PORT=wasm SIDE_MODULE=core.a` creates `dist/<core>.wasm`.
 
@@ -38,12 +38,12 @@ Zed, VS Code, and Cursor can use [Dev Containers](https://containers.dev/) (`.de
 
 Use a lowercase ID made of letters and digits. Put the port's files in the following locations.
 
-- `ports/<id>/makefile.<id>` declares the frontend toolchain, ROM support and CI targets.
-- `ports/<id>/makefile.libretro.<id>` declares libretro recipes for ports that build cores from the catalog.
+- `ports/<id>/Makefile` declares the frontend toolchain, ROM support and CI targets.
+- `ports/<id>/makefile.libretro` declares libretro recipes for ports that build cores from the catalog.
 - `ports/<id>/platform.cmake` selects the CMake frontend and sets the bundle platform and architecture.
 - `docker/Dockerfile.<id>` provides the toolchain image.
 
-For example, save this as `ports/example/makefile.example`:
+For example, save this as `ports/example/Makefile`:
 
 ```make
 PORT_TOOLCHAIN := cmake/toolchains/example.cmake
@@ -51,12 +51,12 @@ PORT_ROM_VAR := ROMBUNDLER_EXAMPLE_ROM
 PORT_LOCAL_DOCKER_PLATFORM := linux/amd64
 CI_ARTIFACT := example-powerpc
 
-include mk/port.mk
+include ../../mk/port.mk
 ```
 
 A single CI target needs only `CI_ARTIFACT`. The defaults are `ubuntu-24.04`, 90 minutes and `linux/amd64`. Set `CI_RUNNER`, `CI_TIMEOUT` or `CI_DOCKER_PLATFORM` to override them. Use `CI_ROWS` for multiple targets. Each row contains artifact, runner, variant, timeout and Docker platform, separated by `|`. Separate rows with spaces.
 
-A libretro port adds `makefile.libretro.<id>` in the same directory. Declare `PORT_MAKE_PLATFORM` and optionally `PORT_ALLOWED_CORES`, `PORT_EXCLUDED_CORES` and `PORT_CORE_MAKE_FLAGS`. An empty allowlist enables the full catalog. Both files end with `include mk/port.mk`. The shared rules get the platform ID from the filename.
+A libretro port adds `makefile.libretro` in the same directory. Declare `PORT_MAKE_PLATFORM` and optionally `PORT_ALLOWED_CORES`, `PORT_EXCLUDED_CORES` and `PORT_CORE_MAKE_FLAGS`. An empty allowlist enables the full catalog. Both files end with `include ../../mk/port.mk`. The shared rules get the platform ID from the directory name.
 
 For a new port that requires explicit CMake selection, put this guard at the top of its platform module:
 
@@ -70,7 +70,7 @@ set (ROMBUNDLER_ARCH "powerpc")
 set (ROMBUNDLER_PLATFORM_FILE "${CMAKE_SOURCE_DIR}/cmake/platforms/Example.cmake")
 ```
 
-Run `make <id>` from the repository root. `make build PORT=<id>` and `make -f ports/<id>/makefile.<id>` are equivalent. Use `make -f ports/<id>/makefile.libretro.<id> CORE=<name>` for a standalone core build. The `all` matrix discovers the descriptor automatically. To expose the port as an individual choice in GitHub's manual dropdowns, add its ID to the relevant workflows' `workflow_dispatch` options.
+Run `make -C ports/<id>` to build the frontend. Use `make -C ports/<id> -f makefile.libretro CORE=<name>` for a standalone core build. The `all` matrix discovers the descriptor automatically. To expose the port as an individual choice in GitHub's manual dropdowns, add its ID to the relevant workflows' `workflow_dispatch` options.
 
 ## Local CMake
 

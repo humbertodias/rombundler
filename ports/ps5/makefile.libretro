@@ -8,4 +8,4 @@ CORE_MAKE_COMPILERS := CC=prospero-clang CXX=prospero-clang++ AR=prospero-ar STA
 CORE_TARGET_SUFFIX := ps5
 CORE_RESTRICT_METHOD := make
 
-include mk/port.mk
+include ../../mk/port.mk

@@ -8,4 +8,4 @@ CI_ARTIFACT := ps5-x86_64
 CI_DOCKER_PLATFORM := linux/arm64
 CI_RUNNER := ubuntu-24.04-arm
 
-include mk/port.mk
+include ../../mk/port.mk

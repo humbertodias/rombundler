@@ -4,4 +4,4 @@ PORT_PUSH_CORES := hamoopi
 PORT_HAMOOPI_GENERATOR := "Unix Makefiles"
 PORT_HAMOOPI_TOOLCHAIN := -DCMAKE_TOOLCHAIN_FILE=platforms/ps4/ps4dev.cmake -DHAMOOPI_PS4=ON
 
-include mk/port.mk
+include ../../mk/port.mk

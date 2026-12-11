@@ -6,4 +6,4 @@ PORT_WASM := 1
 
 CI_ARTIFACT := wasm-wasm32
 
-include mk/port.mk
+include ../../mk/port.mk

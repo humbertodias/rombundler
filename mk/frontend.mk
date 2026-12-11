@@ -3,6 +3,7 @@ CORE_LIB ?= $(ROMBUNDLER_CORE_LIBRARY)
 ROM ?= $($(PORT_ROM_VAR))
 VARIANT ?= $(PORT_DEFAULT_VARIANT)
 SIDE_MODULE ?=
+INPUT_DIR ?= $(CURDIR)
 VALID_VARIANT := $(filter $(VARIANT):%,$(PORT_VARIANT_ALIASES))
 ifneq ($(strip $(VARIANT)),)
 ifeq ($(strip $(VALID_VARIANT)),)
@@ -18,8 +19,8 @@ ifneq ($(PORT_PRESET),)
 CMAKE_CONFIGURE := --preset $(PORT_PRESET)$(if $(PORT_VARIANT),-$(PORT_VARIANT))
 CMAKE_BUILD := --build --preset $(PORT_PRESET)$(if $(PORT_VARIANT),-$(PORT_VARIANT))
 else
-VARIANT_TOOLCHAIN := $(if $(PORT_VARIANT),$(wildcard $(PORT_DIR)/$(PORT_VARIANT).toolchain.cmake))
-CMAKE_TOOLCHAIN := $(if $(VARIANT_TOOLCHAIN),$(VARIANT_TOOLCHAIN),$(PORT_TOOLCHAIN))
+VARIANT_TOOLCHAIN := $(if $(PORT_VARIANT),$(wildcard $(PORT_VARIANT).toolchain.cmake))
+CMAKE_TOOLCHAIN := $(if $(VARIANT_TOOLCHAIN),ports/$(PORT)/$(PORT_VARIANT).toolchain.cmake,$(PORT_TOOLCHAIN))
 CMAKE_CONFIGURE := -S /src -B /src/build-$(BUILD_TARGET) -G "$(PORT_GENERATOR)" -DCMAKE_BUILD_TYPE=Release -DROMBUNDLER_PORT=$(PORT) $(if $(CMAKE_TOOLCHAIN),-DCMAKE_TOOLCHAIN_FILE="/src/$(CMAKE_TOOLCHAIN)")
 CMAKE_BUILD := --build /src/build-$(BUILD_TARGET)
 endif
@@ -31,7 +32,7 @@ BUILD_CORE = $(MAKE) --no-print-directory -f "$(LIBRETRO_MAKEFILE)" build SKIP_D
 
 .PHONY: build shell sdk loader side-module validate
 validate:
-	@set -eu; \
+	@set -eu; cd "$(INPUT_DIR)"; \
 	if [ "$$CORE" != dummy ] && [ -n "$$CORE_LIB" ]; then echo 'Use CORE or CORE_LIB individually' >&2; exit 1; fi; \
 	if [ "$$CORE" != dummy ] && [ -z "$(LIBRETRO_MAKEFILE)" ]; then echo 'Core recipes are unavailable for $(PORT)' >&2; exit 1; fi; \
 	if [ -n "$$ROM" ] && [ -z "$$PORT_ROM_VAR" ]; then echo 'ROM is unavailable for $(PORT)' >&2; exit 1; fi; \
@@ -59,6 +60,7 @@ build: prepare-image
 	  $(BUILD_CORE) CORE_RESULT_FILE="$$result"; \
 	  IFS= read -r core < "$$result"; \
 	elif [ -n "$$core" ]; then name=; fi; \
+	cd "$(INPUT_DIR)"; \
 	absolute() { case "$$1" in /*) printf '%s' "$$1";; *) printf '%s/%s' "$$PWD" "$$1";; esac; }; \
 	set --; \
 	if [ -n "$$core" ]; then \
@@ -93,10 +95,10 @@ shell sdk: prepare-image
 	$(DOCKER) run --rm -it $(DOCKER_ARCH) -v "$(ROOT):/src" -w /src -e HOME=/tmp "$(IMAGE)" bash
 
 loader:
-	+@$(MAKE) --no-print-directory -f "$(PORT_DIR)/makefile.$(PORT)" build LOADER=1
+	+@$(MAKE) --no-print-directory -f "$(FRONTEND_MAKEFILE)" build LOADER=1
 
 side-module: prepare-image
-	@set -eu; \
+	@set -eu; cd "$(INPUT_DIR)"; \
 	test "$(PORT_WASM)" = 1 || { echo 'Side modules require the WASM port' >&2; exit 1; }; \
 	test -n "$$SIDE_MODULE" || { echo 'Set SIDE_MODULE to a core archive' >&2; exit 1; }; \
 	file=$$(cd "$$(dirname "$$SIDE_MODULE")" && printf '%s/%s' "$$PWD" "$$(basename "$$SIDE_MODULE")"); \

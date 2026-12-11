@@ -3,4 +3,4 @@ PORT_ALLOWED_CORES := DUMMY FCEUMM
 PORT_PUSH_CORES := fceumm
 PORT_CORE_MAKE_FLAGS := PATH="$$PSPDEV/bin:$$PATH"
 
-include mk/port.mk
+include ../../mk/port.mk
