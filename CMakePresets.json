@@ -112,18 +112,18 @@
       "toolchainFile": "${sourceDir}/cmake/toolchains/emscripten.cmake"
     },
     {
-      "name": "tvos",
+      "name": "ios",
       "inherits": "base",
-      "displayName": "tvOS device (ARM64)",
-      "binaryDir": "${sourceDir}/build-tvos",
-      "toolchainFile": "${sourceDir}/cmake/toolchains/osxcross-tvos.cmake"
+      "displayName": "iOS device (ARM64)",
+      "binaryDir": "${sourceDir}/build-ios",
+      "toolchainFile": "${sourceDir}/cmake/toolchains/osxcross-ios.cmake"
     },
     {
-      "name": "tvos-simulator",
+      "name": "ios-simulator",
       "inherits": "base",
-      "displayName": "tvOS Simulator (ARM64)",
-      "binaryDir": "${sourceDir}/build-tvos-simulator",
-      "toolchainFile": "${sourceDir}/cmake/toolchains/osxcross-tvos-simulator.cmake"
+      "displayName": "iOS Simulator (ARM64)",
+      "binaryDir": "${sourceDir}/build-ios-simulator",
+      "toolchainFile": "${sourceDir}/cmake/toolchains/osxcross-ios-simulator.cmake"
     }
   ],
   "buildPresets": [
@@ -141,7 +141,7 @@
     { "name": "ps4", "configurePreset": "ps4" },
     { "name": "ps5", "configurePreset": "ps5" },
     { "name": "wasm", "configurePreset": "wasm" },
-    { "name": "tvos", "configurePreset": "tvos" },
-    { "name": "tvos-simulator", "configurePreset": "tvos-simulator" }
+    { "name": "ios", "configurePreset": "ios" },
+    { "name": "ios-simulator", "configurePreset": "ios-simulator" }
   ]
 }

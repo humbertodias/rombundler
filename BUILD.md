@@ -38,7 +38,7 @@ bash build.sh wasm --fetch-core genesis --rom game.md
 
 `--fetch-core` (Switch, Vita, PS4, PS5, and WASM) runs [`cores.sh`](cores.sh) in the same image, then links the resulting `.a` / `.bc` into ROMBundler. Pass a **name** from [`cores.env`](cores.env) (case-insensitive — prefer lowercase). Or pass an existing archive path / `--core` as before. WASM also accepts `--rom` to preload a game into the Emscripten FS (required for Genesis — it will not run on `/dummy.bin`). `bash build.sh wasm --loader` is the GitHub Pages page: it does not bake a core or a ROM. `bash build.sh wasm --side-module core.a` writes `dist/<core>.wasm`, a side module that page can load.
 
-Each command runs `cmake --preset` inside the corresponding toolchain image. Desktop links GLFW and OpenAL-Soft statically. WASM uses Emscripten ports. Output is the folder `dist/ROMBundler-<port>-<core>-<arch>/` (`core` defaults to `dummy`). The PS4 build writes ROMBundler.pkg and the PS5 build writes `rombundler-ps5-title.zip` in that folder. If the BennuGD64 toolchain image is already installed, reuse it with `SKIP_DOCKER_BUILD=1 ROMBUNDLER_PS5_IMAGE=bennugd64-ps5 bash build.sh ps5`.
+Each command runs CMake inside the corresponding toolchain image. The existing CMake presets remain available for direct use. Desktop links GLFW and OpenAL-Soft statically. WASM uses Emscripten ports. Output is the folder `dist/ROMBundler-<port>-<core>-<arch>/` (`core` defaults to `dummy`). The PS4 build writes ROMBundler.pkg and the PS5 build writes `rombundler-ps5-title.zip` in that folder. If the BennuGD64 toolchain image is already installed, reuse it with `SKIP_DOCKER_BUILD=1 ROMBUNDLER_PS5_IMAGE=bennugd64-ps5 bash build.sh ps5`.
 
 ### Toolchain shell
 
@@ -59,6 +59,41 @@ bash build.sh wasm shell
 ### Dev Containers
 
 Zed, VS Code, and Cursor can use [Dev Containers](https://containers.dev/) (`.devcontainer/`). Default is Linux; pick **Windows (MinGW)**, **macOS (osxcross)**, **Switch (devkitA64)**, **Vita (vitasdk)**, or **WASM (Emscripten)** in the config picker.
+
+## Adding a port
+
+Use a lowercase ID made of letters and digits. Put the port's files in the following locations.
+
+- `ports/<id>/port.sh` declares its toolchain, optional core and ROM support, and CI targets.
+- `ports/<id>/platform.cmake` selects the CMake frontend. Set `ROMBUNDLER_PORT_OS`, `ROMBUNDLER_ARCH` and `ROMBUNDLER_PLATFORM_FILE`.
+- `docker/Dockerfile.<id>` provides the toolchain. Keep port-specific frontend code, CMake and packaging with the port.
+
+For example, a PowerPC port with a static core supplied by the caller could use this descriptor.
+
+```bash
+PORT_TOOLCHAIN=cmake/toolchains/example.cmake
+PORT_ROM_VAR=ROMBUNDLER_EXAMPLE_ROM
+PORT_LOCAL_DOCKER_PLATFORM=linux/amd64
+CI_ROWS=(
+  'example-powerpc|ubuntu-24.04||90|linux/amd64'
+)
+```
+
+Each CI row contains the artifact name, runner, CLI variant, timeout in minutes and Docker platform. The variant may be empty. For ports with multiple variants, declare accepted names with `PORT_VARIANT_ALIASES=(simulator:simulator)`. A variant can override the toolchain with `ports/<id>/<variant>.toolchain.cmake`. Set `PORT_MAKE_PLATFORM` to enable `--fetch-core` and provide the corresponding `PORT_ALLOWED_CORES` list. An empty allowlist enables the full catalog. `PORT_EXCLUDED_CORES` can exclude specific keys. Use `PORT_CORE_MAKE_FLAGS` for defaults specific to that toolchain.
+
+For a port selected through `build.sh`, start its CMake module with the following guard so a bare CMake configure still detects the host or existing toolchain.
+
+```cmake
+if (NOT ROMBUNDLER_PORT)
+  return ()
+endif ()
+
+set (ROMBUNDLER_PORT_OS "Example")
+set (ROMBUNDLER_ARCH "powerpc")
+set (ROMBUNDLER_PLATFORM_FILE "${CMAKE_SOURCE_DIR}/cmake/platforms/Example.cmake")
+```
+
+Run `./build.sh <id>` to build it. The `all` matrix discovers the descriptor automatically. To expose the port as an individual choice in GitHub's manual dropdowns, add its ID to the relevant workflows' `workflow_dispatch` options.
 
 ## Local CMake
 

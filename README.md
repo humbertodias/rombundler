@@ -15,13 +15,14 @@ Based on [nanoarch](https://github.com/heuripedes/nanoarch). Configured with `co
 - [Desktop](doc/desktop.md) (Linux, Windows, macOS)
 - [Nintendo Switch](doc/switch.md)
 - [PlayStation Vita](doc/vita.md)
-- [tvOS](doc/tvos.md)
+- [iOS](doc/ios.md)
 - [Xbox 360](doc/xbox360.md)
 - [Xbox](doc/xbox.md)
 - [Zeebo](doc/zeebo.md)
 - [PlayStation 3](doc/ps3.md)
 - [PlayStation 4](doc/ps4.md)
 - [PlayStation 5](doc/ps5.md)
+- [tvOS](doc/tvos.md)
 - [WebAssembly](doc/wasm.md)
 
 ## Build
