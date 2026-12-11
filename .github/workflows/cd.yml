@@ -17,6 +17,7 @@ on:
           - macos
           - android
           - switch
+          - ps3
           - vita
           - ps4
           - ps5
@@ -167,7 +168,7 @@ jobs:
           if [[ "$EVENT_NAME" == "release" ]]; then
             CORE_INPUT=dummy
           fi
-          if [[ "$PLATFORM" == android && "$CORE_INPUT" == all ]]; then
+          if [[ ( "$PLATFORM" == ps3 || "$PLATFORM" == android ) && "$CORE_INPUT" == all ]]; then
             CORE_INPUT=dummy
           fi
           cores="$(core_matrix "$CORE_INPUT")"
