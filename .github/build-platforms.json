@@ -79,6 +79,22 @@
       "extra": "",
       "timeout": 90,
       "docker_platforms": "linux/amd64"
+    },
+    {
+      "platform": "ios",
+      "artifact": "ios-arm64",
+      "runner": "ubuntu-24.04",
+      "extra": "",
+      "timeout": 180,
+      "docker_platforms": "linux/amd64"
+    },
+    {
+      "platform": "ios",
+      "artifact": "ios-simulator-arm64",
+      "runner": "ubuntu-24.04",
+      "extra": "simulator",
+      "timeout": 180,
+      "docker_platforms": "linux/amd64"
     }
   ]
 }

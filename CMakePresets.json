@@ -82,6 +82,20 @@
       "displayName": "WebAssembly (Emscripten)",
       "binaryDir": "${sourceDir}/build-wasm",
       "toolchainFile": "${sourceDir}/cmake/toolchains/emscripten.cmake"
+    },
+    {
+      "name": "ios",
+      "inherits": "base",
+      "displayName": "iOS device (ARM64)",
+      "binaryDir": "${sourceDir}/build-ios",
+      "toolchainFile": "${sourceDir}/cmake/toolchains/osxcross-ios.cmake"
+    },
+    {
+      "name": "ios-simulator",
+      "inherits": "base",
+      "displayName": "iOS Simulator (ARM64)",
+      "binaryDir": "${sourceDir}/build-ios-simulator",
+      "toolchainFile": "${sourceDir}/cmake/toolchains/osxcross-ios-simulator.cmake"
     }
   ],
   "buildPresets": [
@@ -94,6 +108,8 @@
     { "name": "vita", "configurePreset": "vita" },
     { "name": "ps4", "configurePreset": "ps4" },
     { "name": "ps5", "configurePreset": "ps5" },
-    { "name": "wasm", "configurePreset": "wasm" }
+    { "name": "wasm", "configurePreset": "wasm" },
+    { "name": "ios", "configurePreset": "ios" },
+    { "name": "ios-simulator", "configurePreset": "ios-simulator" }
   ]
 }
