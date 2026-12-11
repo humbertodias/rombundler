@@ -167,8 +167,11 @@ jobs:
           if [[ "$EVENT_NAME" == "release" ]]; then
             CORE_INPUT=dummy
           fi
+          if [[ "$PLATFORM" == tvos && "$CORE_INPUT" == all ]]; then
+            CORE_INPUT=dummy
+          fi
           cores="$(core_matrix "$CORE_INPUT")"
-          if [[ ( "$PLATFORM" == ps4 || "$PLATFORM" == tvos ) && "$CORE_INPUT" == all ]]; then
+          if [[ "$PLATFORM" == ps4 && "$CORE_INPUT" == all ]]; then
             compatible=()
             while IFS= read -r core; do
               if core_supports_port "$PLATFORM" "$core"; then
