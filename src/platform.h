@@ -7,10 +7,10 @@
 
 struct config;
 
-int platform_boot(struct config *cfg);
-#ifdef ROMBUNDLER_DREAMCAST
-void dreamcast_set_app_directory(const char *executable);
+#ifdef ROMBUNDLER_APP_DIRECTORY_INIT
+void ROMBUNDLER_APP_DIRECTORY_INIT(const char *executable);
 #endif
+int platform_boot(struct config *cfg);
 #ifdef ROMBUNDLER_WASM_DYNAMIC
 /* Async dlopen of a side module, then ready(). */
 void platform_open_core_then(const char *path, void (*ready)(void));

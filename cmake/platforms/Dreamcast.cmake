@@ -12,7 +12,10 @@ else ()
   list (APPEND ROMBUNDLER_PLATFORM_SOURCES "${CMAKE_SOURCE_DIR}/src/dummy_core.c")
 endif ()
 rombundler_add_frontend ()
-target_compile_definitions (rombundler PRIVATE ROMBUNDLER_SOFTWARE_VIDEO=1 ROMBUNDLER_DREAMCAST=1)
+target_compile_definitions (rombundler PRIVATE ROMBUNDLER_SOFTWARE_VIDEO=1 ROMBUNDLER_DREAMCAST=1
+  ROMBUNDLER_APP_DIRECTORY_INIT=dreamcast_set_app_directory
+  ROMBUNDLER_LIBRETRO_PATH_HELPERS=1
+)
 include (FetchContent)
 set (SDL_SHARED OFF CACHE BOOL "" FORCE)
 set (SDL_STATIC ON CACHE BOOL "" FORCE)
