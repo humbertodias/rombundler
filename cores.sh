@@ -110,6 +110,8 @@ core_supports_port() {
 	case "$1:$(core_normalize_key "$2")" in
 		ios:DUMMY) return 0 ;;
 		ios:*) return 1 ;;
+		xbox:DUMMY) return 0 ;;
+		xbox:*) return 1 ;;
 		zeebo:DUMMY) return 0 ;;
 		zeebo:*) return 1 ;;
 		ps3:DUMMY) return 0 ;;
