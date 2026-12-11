@@ -19,6 +19,7 @@ on:
           - ios
           - tvos
           - switch
+          - wii
           - xbox360
           - xbox
           - zeebo

@@ -19,6 +19,7 @@ Based on [nanoarch](https://github.com/heuripedes/nanoarch). Configured with `co
 - [iOS](doc/ios.md)
 - [Xbox 360](doc/xbox360.md)
 - [Xbox](doc/xbox.md)
+- [Nintendo Wii](doc/wii.md)
 - [Zeebo](doc/zeebo.md)
 - [PlayStation 3](doc/ps3.md)
 - [PlayStation 4](doc/ps4.md)

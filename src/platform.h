@@ -7,6 +7,9 @@
 
 struct config;
 
+#ifdef ROMBUNDLER_APP_DIRECTORY_INIT
+void ROMBUNDLER_APP_DIRECTORY_INIT(const char *executable);
+#endif
 int platform_boot(struct config *cfg);
 #ifdef ROMBUNDLER_WASM_DYNAMIC
 /* Async dlopen of a side module, then ready(). */

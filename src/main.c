@@ -1,4 +1,6 @@
-#if defined(ROMBUNDLER_APPLE_MOBILE) || defined(ROMBUNDLER_ANDROID)
+#ifdef ROMBUNDLER_SDL_MAIN_HEADER
+#include ROMBUNDLER_SDL_MAIN_HEADER
+#elif defined(ROMBUNDLER_APPLE_MOBILE) || defined(ROMBUNDLER_ANDROID)
 #include <SDL3/SDL_main.h>
 #endif
 #include <stdio.h>
@@ -53,8 +55,13 @@ static void app_loaded(void)
 }
 
 int main(int argc, char *argv[]) {
+#ifdef ROMBUNDLER_APP_DIRECTORY_INIT
+	if (argc > 0)
+		ROMBUNDLER_APP_DIRECTORY_INIT(argv[0]);
+#else
 	(void)argc;
 	(void)argv;
+#endif
 
 	cfg_defaults(&g_cfg);
 	if (!platform_boot(&g_cfg))

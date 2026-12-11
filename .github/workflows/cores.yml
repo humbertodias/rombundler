@@ -15,6 +15,7 @@ on:
         options:
           - all
           - switch
+          - wii
           - vita
           - ps4
           - ps5
