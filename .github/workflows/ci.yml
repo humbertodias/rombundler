@@ -19,6 +19,7 @@ on:
           - macos
           - tvos
           - switch
+          - xbox
           - zeebo
           - ps3
           - vita
@@ -75,6 +76,10 @@ jobs:
           if [[ "$PLATFORM" == all ]] && ! core_supports_port tvos "$core"; then
             echo "$core has no tvos recipe. Excluding tvos from the all-platform build."
             matrix="$(jq -c '.include |= map(select(.platform != "tvos"))' <<< "$matrix")"
+          fi
+          if [[ "$PLATFORM" == all ]] && ! core_supports_port xbox "$core"; then
+            echo "$core has no xbox recipe. Excluding xbox from the all-platform build."
+            matrix="$(jq -c '.include |= map(select(.platform != "xbox"))' <<< "$matrix")"
           fi
           if [[ "$PLATFORM" == all ]] && ! core_supports_port zeebo "$core"; then
             echo "$core has no zeebo recipe. Excluding zeebo from the all-platform build."

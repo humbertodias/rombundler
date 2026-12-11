@@ -5,7 +5,11 @@
 #include <errno.h>
 #include <string.h>
 #include <stdint.h>
+#ifdef ROMBUNDLER_XBOX
+#include <windows.h>
+#else
 #include <sys/time.h>
+#endif
 
 #include "libretro.h"
 #include "utils.h"
@@ -94,9 +98,17 @@ static void RETRO_CALLCONV core_log(enum retro_log_level level, const char *fmt,
 
 static retro_time_t get_time_usec()
 {
+#ifdef ROMBUNDLER_XBOX
+	LARGE_INTEGER counter, frequency;
+	QueryPerformanceCounter(&counter);
+	QueryPerformanceFrequency(&frequency);
+	return counter.QuadPart / frequency.QuadPart * 1000000
+		+ counter.QuadPart % frequency.QuadPart * 1000000 / frequency.QuadPart;
+#else
 	struct timeval tv;
 	gettimeofday(&tv,NULL);
 	return tv.tv_sec*(int64_t)1000000+tv.tv_usec;
+#endif
 }
 
 static bool core_environment(unsigned cmd, void *data)
