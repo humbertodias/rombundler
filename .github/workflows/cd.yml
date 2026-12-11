@@ -16,6 +16,7 @@ on:
           - windows
           - macos
           - switch
+          - zeebo
           - ps3
           - vita
           - ps4
@@ -167,7 +168,7 @@ jobs:
           if [[ "$EVENT_NAME" == "release" ]]; then
             CORE_INPUT=dummy
           fi
-          if [[ "$PLATFORM" == ps3 && "$CORE_INPUT" == all ]]; then
+          if [[ ( "$PLATFORM" == ps3 || "$PLATFORM" == zeebo ) && "$CORE_INPUT" == all ]]; then
             CORE_INPUT=dummy
           fi
           cores="$(core_matrix "$CORE_INPUT")"
