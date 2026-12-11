@@ -17,6 +17,7 @@ on:
           - linux
           - windows
           - macos
+          - tvos
           - switch
           - vita
           - ps4

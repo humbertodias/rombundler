@@ -53,7 +53,7 @@ if [[ "${PLATFORM}" == *-* ]]; then
 fi
 
 case "${PLATFORM}" in
-  linux|windows|macos|switch|vita|ps4|ps5|wasm) ;;
+  linux|windows|macos|tvos|switch|vita|ps4|ps5|wasm) ;;
   *)
     echo "${USAGE}" >&2
     exit 1
@@ -62,12 +62,14 @@ esac
 
 WANT_SHELL=0
 MAC_ARCH=""
+APPLE_VARIANT=""
 CORE_LIBRARY="${ROMBUNDLER_CORE_LIBRARY:-}"
 FETCH_CORE=""
 CORE_NAME="${ROMBUNDLER_CORE_NAME:-dummy}"
 ROM_FILE=""
 case "${PLATFORM}" in
   wasm) ROM_FILE="${ROMBUNDLER_WASM_ROM:-}" ;;
+  tvos) ROM_FILE="${ROMBUNDLER_APPLE_ROM:-}" ;;
   ps4) ROM_FILE="${ROMBUNDLER_PS4_ROM:-}" ;;
   ps5) ROM_FILE="${ROMBUNDLER_PS5_ROM:-}" ;;
 esac
@@ -95,6 +97,14 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     shell|sdk)
       WANT_SHELL=1
+      shift
+      ;;
+    device|simulator)
+      if [[ "$PLATFORM" != "tvos" ]]; then
+        echo "device and simulator are only available on tvOS" >&2
+        exit 1
+      fi
+      APPLE_VARIANT="$1"
       shift
       ;;
     --core)
@@ -213,8 +223,8 @@ if [[ -n "${SIDE_MODULE}" ]]; then
 fi
 
 if [[ -n "${ROM_FILE}" ]]; then
-  if [[ "${PLATFORM}" != "wasm" && "${PLATFORM}" != "ps4" && "${PLATFORM}" != "ps5" ]]; then
-    echo "--rom is only supported for the wasm, ps4, and ps5 ports" >&2
+  if [[ "${PLATFORM}" != "wasm" && "${PLATFORM}" != "tvos" && "${PLATFORM}" != "ps4" && "${PLATFORM}" != "ps5" ]]; then
+    echo "--rom is only supported for the tvOS, WASM, PS4, and PS5 ports" >&2
     exit 1
   fi
   if [[ ! -f "${ROM_FILE}" ]]; then
@@ -236,7 +246,7 @@ elif [[ "${PLATFORM}" == "ps4" ]]; then
   IMAGE="${ROMBUNDLER_PS4_IMAGE:-${IMAGE}}"
 fi
 DOCKER_PLATFORM=()
-if [[ "${PLATFORM}" == "switch" || "${PLATFORM}" == "wasm" || "${PLATFORM}" == "ps4" ]]; then
+if [[ "${PLATFORM}" == "switch" || "${PLATFORM}" == "wasm" || "${PLATFORM}" == "tvos" || "${PLATFORM}" == "ps4" ]]; then
   # Host tools / official images are x86_64
   DOCKER_PLATFORM=(--platform linux/amd64)
 fi
@@ -342,6 +352,9 @@ if [[ -n "${SIDE_MODULE}" ]]; then
 fi
 
 PRESET="${PLATFORM}"
+if [[ "$APPLE_VARIANT" == simulator ]]; then
+  PRESET="$PLATFORM-simulator"
+fi
 if [[ "${PLATFORM}" == "macos" ]]; then
   case "${MAC_ARCH}" in
     ""|static|x86_64|amd64) PRESET="macos-x86_64" ;;
@@ -397,7 +410,9 @@ fi
 
 CMAKE_ROM_ARGS=()
 CMAKE_WASM_ARGS=()
-if [[ "${PLATFORM}" == "ps5" ]]; then
+if [[ "${PLATFORM}" == "tvos" ]]; then
+  CMAKE_ROM_ARGS=(-DROMBUNDLER_APPLE_ROM="${ROM_CMAKE_PATH}")
+elif [[ "${PLATFORM}" == "ps5" ]]; then
   CMAKE_ROM_ARGS=(-DROMBUNDLER_PS5_ROM="${ROM_CMAKE_PATH}" -DROMBUNDLER_PS5_CORE_PACKAGE="${NATIVE_CORE_PACKAGE}")
 elif [[ "${PLATFORM}" == "ps4" ]]; then
   CMAKE_ROM_ARGS=(-DROMBUNDLER_PS4_ROM="${ROM_CMAKE_PATH}" -DROMBUNDLER_PS4_CORE_PACKAGE="${NATIVE_CORE_PACKAGE}")

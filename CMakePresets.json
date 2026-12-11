@@ -82,6 +82,20 @@
       "displayName": "WebAssembly (Emscripten)",
       "binaryDir": "${sourceDir}/build-wasm",
       "toolchainFile": "${sourceDir}/cmake/toolchains/emscripten.cmake"
+    },
+    {
+      "name": "tvos",
+      "inherits": "base",
+      "displayName": "tvOS device (ARM64)",
+      "binaryDir": "${sourceDir}/build-tvos",
+      "toolchainFile": "${sourceDir}/cmake/toolchains/osxcross-tvos.cmake"
+    },
+    {
+      "name": "tvos-simulator",
+      "inherits": "base",
+      "displayName": "tvOS Simulator (ARM64)",
+      "binaryDir": "${sourceDir}/build-tvos-simulator",
+      "toolchainFile": "${sourceDir}/cmake/toolchains/osxcross-tvos-simulator.cmake"
     }
   ],
   "buildPresets": [
@@ -94,6 +108,8 @@
     { "name": "vita", "configurePreset": "vita" },
     { "name": "ps4", "configurePreset": "ps4" },
     { "name": "ps5", "configurePreset": "ps5" },
-    { "name": "wasm", "configurePreset": "wasm" }
+    { "name": "wasm", "configurePreset": "wasm" },
+    { "name": "tvos", "configurePreset": "tvos" },
+    { "name": "tvos-simulator", "configurePreset": "tvos-simulator" }
   ]
 }
