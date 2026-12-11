@@ -1,0 +1,3 @@
+set (ROMBUNDLER_PORT_OS "Linux")
+set (ROMBUNDLER_ARCH "${CMAKE_SYSTEM_PROCESSOR}")
+set (ROMBUNDLER_PLATFORM_FILE "${CMAKE_SOURCE_DIR}/cmake/platforms/Desktop.cmake")

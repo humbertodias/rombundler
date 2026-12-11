@@ -1,0 +1,7 @@
+PORT_PRESET=zeebo
+PORT_ROM_VAR=ROMBUNDLER_ZEEBO_ROM
+PORT_LOCAL_DOCKER_PLATFORM=linux/amd64
+
+CI_ROWS=(
+  'zeebo-arm|ubuntu-24.04||90|linux/amd64'
+)

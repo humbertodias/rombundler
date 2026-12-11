@@ -16,6 +16,9 @@
 # Optional: MAKE_FLAGS="HAVE_CHD=0" bash cores.sh switch genesis_plus_gx
 # Optional: SKIP_DOCKER_BUILD=1 (reuse existing rombundler-<port> image)
 
+# shellcheck disable=SC1091
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/ports.sh"
+
 core_normalize_key() {
 	printf '%s' "$1" | tr '[:lower:]' '[:upper:]' | tr '-' '_'
 }
@@ -106,33 +109,32 @@ core_matrix() {
 	jq -Rsc 'split("\n") | map(select(length > 0) | ascii_downcase)' <<< "${keys}"
 }
 
-core_supports_port() {
-	case "$1:$(core_normalize_key "$2")" in
-		xbox360:DUMMY) return 0 ;;
-		xbox360:*) return 1 ;;
-		xbox:DUMMY) return 0 ;;
-		xbox:*) return 1 ;;
-		zeebo:DUMMY) return 0 ;;
-		zeebo:*) return 1 ;;
-		ps3:DUMMY) return 0 ;;
-		ps3:*) return 1 ;;
-		ps4:HAMOOPI|ps4:DUMMY) return 0 ;;
-		wii:DUMMY|wii:FCEUMM) return 0 ;;
-		wii:*|ps4:*|vita:HAMOOPI|wasm:HAMOOPI) return 1 ;;
-		*) return 0 ;;
-	esac
-}
+core_supports_port() (
+  local key candidate
+  port_load "$1" || return 1
+  key="$(core_normalize_key "$2")"
+  for candidate in ${PORT_EXCLUDED_CORES[@]+"${PORT_EXCLUDED_CORES[@]}"}; do
+    [[ "$key" != "$candidate" ]] || return 1
+  done
+  if [[ "${#PORT_ALLOWED_CORES[@]}" -eq 0 ]]; then
+    return 0
+  fi
+  for candidate in ${PORT_ALLOWED_CORES[@]+"${PORT_ALLOWED_CORES[@]}"}; do
+    [[ "$key" != "$candidate" ]] || return 0
+  done
+  return 1
+)
 
-core_archive_dir() {
-	local port="$1"
-	local key
+core_archive_dir() (
+	local port="$1" key
+	port_load "${port}" || return 1
 	key="$(core_normalize_key "$2")"
-	if [[ "${port}" == "ps4" || "${port}" == "ps5" || ( "${port}" == "switch" && "${key}" == "HAMOOPI" ) ]]; then
+	if [[ -n "${PORT_CORE_PACKAGE_VAR}" || ( -n "${PORT_HAMOOPI_TOOLCHAIN}" && "${key}" == HAMOOPI ) ]]; then
 		printf 'cores/%s/%s/cores\n' "${port}" "$(printf '%s' "${key}" | tr '[:upper:]' '[:lower:]')"
 	else
 		printf 'cores/%s\n' "${port}"
 	fi
-}
+)
 
 # Build the docker command from CORE_CMD. Make gets platform=, -j, and MAKE_FLAGS.
 # Wasm prefixes emmake / emcmake. $(nproc) is left for the container shell.
@@ -161,6 +163,9 @@ core_assemble_cmd() {
 		fi
 		if [[ "${cmd}" != *" -j"* ]]; then
 			cmd+=' -j$(nproc)'
+		fi
+		if [[ -n "${PORT_CORE_MAKE_FLAGS:-}" ]]; then
+			cmd+=" ${PORT_CORE_MAKE_FLAGS}"
 		fi
 		if [[ -n "${MAKE_FLAGS:-}" ]]; then
 			cmd+=" ${MAKE_FLAGS}"
@@ -213,7 +218,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 cd "${ROOT}"
 
-USAGE="usage: $0 switch|wii|vita|ps4|ps5|wasm <core_name>
+USAGE="usage: $0 <port> <core_name>
 examples:
   $0 switch genesis_plus_gx
   $0 vita genesis
@@ -228,18 +233,11 @@ if [[ -z "${PORT}" || -z "${RAW}" ]]; then
 	exit 1
 fi
 
-case "${PORT}" in
-	wii) MAKE_PLATFORM=wii ;;
-	switch) MAKE_PLATFORM=libnx ;;
-	vita) MAKE_PLATFORM=vita ;;
-	ps4) MAKE_PLATFORM=orbis ;;
-	ps5) MAKE_PLATFORM=unix ;; # Prospero cross-compiles the portable Unix recipes.
-	wasm) MAKE_PLATFORM=emscripten ;;
-	*)
-		echo "${USAGE}" >&2
-		exit 1
-		;;
-esac
+if ! port_load "${PORT}" || [[ -z "${PORT_MAKE_PLATFORM}" ]]; then
+	echo "No core build recipe configured for ${PORT}." >&2
+	exit 1
+fi
+MAKE_PLATFORM="${PORT_MAKE_PLATFORM}"
 
 if ! core_resolve "${RAW}"; then
 	echo "unknown core '${RAW}' — add it to cores.env or pick a name from:" >&2
@@ -255,7 +253,7 @@ CORE_SLUG="${CORE_KEY}"
 BUILD_DIR="cores/build/${PORT}/${CORE_SLUG}"
 OUT_DIR="$(core_archive_dir "${PORT}" "${CORE_SLUG}")"
 HAMOOPI=0
-if [[ "$(core_normalize_key "${CORE_KEY}")" == "HAMOOPI" ]]; then
+if [[ "$(core_normalize_key "${CORE_KEY}")" == "HAMOOPI" && -n "${PORT_HAMOOPI_TOOLCHAIN}" ]]; then
 	HAMOOPI=1
 elif [[ "${PORT}" == "ps5" && "${CORE_CMD:-make -f Makefile.libretro}" != make\ * ]]; then
 	echo "${CORE_KEY} needs a PS5 build recipe in cores.sh" >&2
@@ -267,33 +265,20 @@ if ! command -v docker >/dev/null 2>&1; then
 	exit 1
 fi
 
-IMAGE="rombundler-${PORT}"
-if [[ "${PORT}" == "ps5" ]]; then
-	IMAGE="${ROMBUNDLER_PS5_IMAGE:-${IMAGE}}"
-elif [[ "${PORT}" == "ps4" ]]; then
-	IMAGE="${ROMBUNDLER_PS4_IMAGE:-${IMAGE}}"
-fi
+IMAGE="$(port_image)"
 DOCKER_PLATFORM=()
-if [[ "${PORT}" == "switch" || "${PORT}" == "wasm" || "${PORT}" == "wii" || "${PORT}" == "ps4" ]]; then
-	DOCKER_PLATFORM=(--platform linux/amd64)
+if [[ -n "${PORT_LOCAL_DOCKER_PLATFORM}" ]]; then
+	DOCKER_PLATFORM=(--platform "${PORT_LOCAL_DOCKER_PLATFORM}")
 fi
 
 if [[ "${SKIP_DOCKER_BUILD:-}" != "1" ]]; then
-	docker build "${DOCKER_PLATFORM[@]}" -t "${IMAGE}" -f "docker/Dockerfile.${PORT}" docker/
+	docker build ${DOCKER_PLATFORM[@]+"${DOCKER_PLATFORM[@]}"} ${PORT_DOCKER_BUILD_ARGS[@]+"${PORT_DOCKER_BUILD_ARGS[@]}"} \
+		-t "${IMAGE}" -f "docker/Dockerfile.${PORT}" docker/
 fi
 
 MAKE_FLAGS="${MAKE_FLAGS:-}"
 if [[ "${HAMOOPI}" == "1" ]]; then
-	hamoopi_generator=Ninja
-	case "${PORT}" in
-		switch) hamoopi_toolchain='-DCMAKE_TOOLCHAIN_FILE=platforms/switch/DevkitA64Libnx.cmake -DNINTENDO_SWITCH=ON' ;;
-		ps4)
-			hamoopi_generator='"Unix Makefiles"'
-			hamoopi_toolchain='-DCMAKE_TOOLCHAIN_FILE=platforms/ps4/ps4dev.cmake -DHAMOOPI_PS4=ON'
-			;;
-		ps5) hamoopi_toolchain='-DCMAKE_TOOLCHAIN_FILE="$PS5_PAYLOAD_SDK/toolchain/prospero.cmake" -DHAMOOPI_PS5=ON -DCMAKE_POSITION_INDEPENDENT_CODE=ON' ;;
-	esac
-	RUN_CMD="cmake -S . -B build-core -G ${hamoopi_generator} -DCMAKE_BUILD_TYPE=Release -DHAMOOPI_LIBRETRO=ON ${hamoopi_toolchain}"' &&
+	RUN_CMD="cmake -S . -B build-core -G ${PORT_HAMOOPI_GENERATOR} -DCMAKE_BUILD_TYPE=Release -DHAMOOPI_LIBRETRO=ON ${PORT_HAMOOPI_TOOLCHAIN}"' &&
 	cmake --build build-core --target hamoopi_libretro --parallel "$(nproc)" &&
 	cmake --install build-core --component HAMOOPI_Libretro --prefix build-core/libretro'
 else
@@ -366,7 +351,7 @@ elif [[ "${PORT}" == "vita" && "${RUN_CMD}" == cargo\ * ]]; then
 	)
 fi
 docker run --rm \
-	"${DOCKER_PLATFORM[@]}" \
+	${DOCKER_PLATFORM[@]+"${DOCKER_PLATFORM[@]}"} \
 	-u "$(id -u):$(id -g)" \
 	-v "${ROOT}:/src" \
 	-w "/src/${BUILD_DIR}" \

@@ -145,12 +145,9 @@ on:
     paths:
       - cores.sh
       - cores.env
-      - docker/Dockerfile.switch
-      - docker/Dockerfile.wii
-      - docker/Dockerfile.vita
-      - docker/Dockerfile.ps4
-      - docker/Dockerfile.ps5
-      - docker/Dockerfile.wasm
+      - ports.sh
+      - 'ports/**/port.sh'
+      - 'docker/Dockerfile.*'
       - .github/workflows/cores.yml
       - .github/workflows/build-cores.yml
 
@@ -163,13 +160,7 @@ jobs:
     name: Plan cores
     runs-on: ubuntu-24.04
     outputs:
-      ports: ${{ steps.supported.outputs.ports }}
-      switch: ${{ steps.supported.outputs.switch }}
-      wii: ${{ steps.supported.outputs.wii }}
-      vita: ${{ steps.supported.outputs.vita }}
-      ps4: ${{ steps.supported.outputs.ps4 }}
-      ps5: ${{ steps.supported.outputs.ps5 }}
-      wasm: ${{ steps.supported.outputs.wasm }}
+      builds: ${{ steps.supported.outputs.builds }}
     steps:
       - uses: actions/checkout@v4
       - id: set
@@ -200,20 +191,22 @@ jobs:
           set -euo pipefail
           ROOT="$PWD"
           source ./cores.sh
-          case "$PLATFORM" in
-            all|switch|wii|vita|ps4|ps5|wasm) ;;
-            *) echo "Unknown core build platform: $PLATFORM" >&2; exit 1 ;;
-          esac
+          if [[ "$PLATFORM" != all ]] && ! port_can_fetch_core "$PLATFORM"; then
+            echo "Unknown core build platform: $PLATFORM" >&2
+            exit 1
+          fi
 
           requested="$(jq -r '.[]' <<< "$CORES")"
-          ports=()
-          for port in switch wii vita ps4 ps5 wasm; do
+          builds='[]'
+          while IFS= read -r port; do
             [[ "$PLATFORM" == "all" || "$PLATFORM" == "$port" ]] || continue
+            port_can_fetch_core "$port" || continue
             port_cores="$requested"
-            if [[ "$EVENT_NAME" == "push" && ( "$port" == "ps5" || "$port" == "wii" ) ]]; then
-              port_cores="$(core_select_one fceumm | tr '[:upper:]' '[:lower:]')"
-            elif [[ "$EVENT_NAME" == "push" && "$port" == "ps4" ]]; then
-              port_cores="$(core_select_one hamoopi | tr '[:upper:]' '[:lower:]')"
+            if [[ "$EVENT_NAME" == "push" ]]; then
+              push_cores="$(port_push_cores "$port")"
+              if [[ -n "$push_cores" ]]; then
+                port_cores="$push_cores"
+              fi
             fi
 
             supported=()
@@ -226,22 +219,25 @@ jobs:
               fi
             done <<< "$port_cores"
             [[ ${#supported[@]} -gt 0 ]] || continue
-            ports+=("$port")
-            matrix="$(printf '%s\n' "${supported[@]}" | jq -Rsc 'split("\n") | map(select(length > 0))')"
-            printf '%s=%s\n' "$port" "$matrix" >> "$GITHUB_OUTPUT"
-          done
-          ports_json="$(printf '%s\n' "${ports[@]}" | jq -Rsc 'split("\n") | map(select(length > 0))')"
-          printf 'ports=%s\n' "$ports_json" >> "$GITHUB_OUTPUT"
+            cores="$(core_matrix "${supported[@]}")"
+            row="$(port_matrix "$port" | jq -ce '.include[0]')"
+            builds="$(jq -c --argjson row "$row" --arg cores "$cores" '
+              . + [{port: $row.platform, runner: $row.runner, docker_platforms: $row.docker_platforms, $cores}]
+            ' <<< "$builds")"
+          done < <(port_list)
+          printf 'builds=%s\n' "$builds" >> "$GITHUB_OUTPUT"
 
   build:
     name: ${{ matrix.port }}
     needs: plan
-    if: needs.plan.outputs.ports != '[]'
+    if: needs.plan.outputs.builds != '[]'
     strategy:
       fail-fast: false
       matrix:
-        port: ${{ fromJSON(needs.plan.outputs.ports) }}
+        include: ${{ fromJSON(needs.plan.outputs.builds) }}
     uses: ./.github/workflows/build-cores.yml
     with:
       port: ${{ matrix.port }}
-      cores: ${{ needs.plan.outputs[matrix.port] }}
+      runner: ${{ matrix.runner }}
+      docker_platforms: ${{ matrix.docker_platforms }}
+      cores: ${{ matrix.cores }}

@@ -48,13 +48,6 @@
       "toolchainFile": "${sourceDir}/cmake/toolchains/osxcross-arm64.cmake"
     },
     {
-      "name": "wii",
-      "inherits": "base",
-      "displayName": "Nintendo Wii (devkitPPC / libogc)",
-      "binaryDir": "${sourceDir}/build-wii",
-      "toolchainFile": "${sourceDir}/cmake/toolchains/devkitppc-libogc.cmake"
-    },
-    {
       "name": "xbox360",
       "inherits": "base",
       "displayName": "Xbox 360 (libXenon)",
@@ -117,6 +110,20 @@
       "displayName": "WebAssembly (Emscripten)",
       "binaryDir": "${sourceDir}/build-wasm",
       "toolchainFile": "${sourceDir}/cmake/toolchains/emscripten.cmake"
+    },
+    {
+      "name": "ios",
+      "inherits": "base",
+      "displayName": "iOS device (ARM64)",
+      "binaryDir": "${sourceDir}/build-ios",
+      "toolchainFile": "${sourceDir}/cmake/toolchains/osxcross-ios.cmake"
+    },
+    {
+      "name": "ios-simulator",
+      "inherits": "base",
+      "displayName": "iOS Simulator (ARM64)",
+      "binaryDir": "${sourceDir}/build-ios-simulator",
+      "toolchainFile": "${sourceDir}/cmake/toolchains/osxcross-ios-simulator.cmake"
     }
   ],
   "buildPresets": [
@@ -125,7 +132,6 @@
     { "name": "macos", "configurePreset": "macos" },
     { "name": "macos-x86_64", "configurePreset": "macos-x86_64" },
     { "name": "macos-arm64", "configurePreset": "macos-arm64" },
-    { "name": "wii", "configurePreset": "wii" },
     { "name": "xbox360", "configurePreset": "xbox360" },
     { "name": "xbox", "configurePreset": "xbox" },
     { "name": "zeebo", "configurePreset": "zeebo" },
@@ -134,6 +140,8 @@
     { "name": "vita", "configurePreset": "vita" },
     { "name": "ps4", "configurePreset": "ps4" },
     { "name": "ps5", "configurePreset": "ps5" },
-    { "name": "wasm", "configurePreset": "wasm" }
+    { "name": "wasm", "configurePreset": "wasm" },
+    { "name": "ios", "configurePreset": "ios" },
+    { "name": "ios-simulator", "configurePreset": "ios-simulator" }
   ]
 }

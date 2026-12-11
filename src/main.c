@@ -1,3 +1,6 @@
+#ifdef ROMBUNDLER_APPLE_MOBILE
+#include <SDL3/SDL_main.h>
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdarg.h>
