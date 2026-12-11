@@ -22,6 +22,7 @@ Based on [nanoarch](https://github.com/heuripedes/nanoarch). Configured with `co
 - [PlayStation 3](doc/ps3.md)
 - [PlayStation 4](doc/ps4.md)
 - [PlayStation 5](doc/ps5.md)
+- [tvOS](doc/tvos.md)
 - [WebAssembly](doc/wasm.md)
 
 ## Build

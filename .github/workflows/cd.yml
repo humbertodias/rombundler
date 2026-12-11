@@ -16,6 +16,7 @@ on:
           - windows
           - macos
           - ios
+          - tvos
           - switch
           - xbox360
           - xbox
