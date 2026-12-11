@@ -224,19 +224,7 @@ jobs:
         env:
           SKIP_DOCKER_BUILD: "1"
           CORE_NAME: ${{ matrix.core }}
-        run: |
-          set -euo pipefail
-          make -C ports/wasm -f makefile.libretro CORE="$CORE_NAME"
-          shopt -s nullglob
-          arts=(cores/wasm/*.a cores/wasm/*.bc)
-          if [[ ${#arts[@]} -eq 0 ]]; then
-            echo "no archive under cores/wasm/" >&2
-            exit 1
-          fi
-          for art in "${arts[@]}"; do
-            make -C ports/wasm side-module SIDE_MODULE="$PWD/$art"
-          done
-          ls -lh dist/*.wasm
+        run: make -C ports/wasm -f makefile.libretro side-module CORE="$CORE_NAME"
 
       - name: Upload
         uses: actions/upload-artifact@v4

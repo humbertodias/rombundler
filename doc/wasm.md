@@ -17,14 +17,13 @@ python3 -m http.server 8080
 
 Open `http://localhost:8080/rombundler.html`. Drop the side module. **Run** enables with only the core; add a ROM when the core needs one. **Sample (color bars)** loads `dummy_core.wasm` and `dummy.bin` from the same folder. Click the picture if the browser blocks audio. SRAM is `/save.srm` for the session.
 
-Turn an Emscripten libretro archive into a file the page can load:
+Build a libretro core and link it as a side module:
 
 ```shell
-make libretro PORT=wasm CORE=genesis_plus_gx
-make side-module PORT=wasm SIDE_MODULE=cores/wasm/genesis_plus_gx_libretro_emscripten.a
+make -C ports/wasm -f makefile.libretro side-module CORE=genesis_plus_gx
 ```
 
-That writes `dist/genesis_plus_gx_libretro_emscripten.wasm`. Drop it with the game (`.md` for Genesis). The archive has to be the Emscripten one from `make libretro PORT=wasm`, not the Switch/Vita `.a`. `make libretro PORT=wasm` compiles with `-fPIC`. An older `.a` fails when linking a side module with `recompile with -fPIC`; rebuild it with `make libretro PORT=wasm CORE=genesis_plus_gx`.
+That writes `dist/genesis_plus_gx_libretro_emscripten.wasm`. Drop it with the game (`.md` for Genesis). To link an existing archive compiled with Emscripten and `-fPIC`, use `make side-module PORT=wasm SIDE_MODULE=path/to/core.a`.
 
 ## Static build
 

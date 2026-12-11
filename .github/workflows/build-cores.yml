@@ -50,24 +50,11 @@ jobs:
           SKIP_DOCKER_BUILD: "1"
           PORT: ${{ inputs.port }}
           CORE: ${{ matrix.core }}
-        run: make -C "ports/$PORT" -f makefile.libretro CORE="$CORE"
-
-      - name: Link WASM side module
-        if: inputs.port == 'wasm'
-        env:
-          SKIP_DOCKER_BUILD: "1"
         run: |
           set -euo pipefail
-          shopt -s nullglob
-          arts=(cores/wasm/*.a cores/wasm/*.bc)
-          if [[ ${#arts[@]} -eq 0 ]]; then
-            echo "no archive under cores/wasm/" >&2
-            exit 1
-          fi
-          for art in "${arts[@]}"; do
-            make -C ports/wasm side-module SIDE_MODULE="$PWD/$art"
-          done
-          ls -lh dist/*.wasm
+          target=build
+          if [[ "$PORT" == wasm ]]; then target=side-module; fi
+          make -C "ports/$PORT" -f makefile.libretro "$target" CORE="$CORE"
 
       - name: Locate core output
         id: archive
