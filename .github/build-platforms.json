@@ -41,6 +41,14 @@
       "docker_platforms": "linux/amd64"
     },
     {
+      "platform": "zeebo",
+      "artifact": "zeebo-arm",
+      "runner": "ubuntu-24.04",
+      "extra": "",
+      "timeout": 90,
+      "docker_platforms": "linux/amd64"
+    },
+    {
       "platform": "ps3",
       "artifact": "ps3-ppu",
       "runner": "ubuntu-24.04",
