@@ -19,7 +19,7 @@ def read_ports():
     ports = {}
     artifacts = set()
     for line in metadata.splitlines():
-        port, rows, allowed, exclude, push, skip, fetch = line.split("\t")
+        port, rows, allowed, exclude, push, fetch, method, hamoopi = line.split("\t")
         entries = []
         for row in rows.split():
             artifact, runner, variant, timeout, docker_platform = row.split("|")
@@ -32,7 +32,8 @@ def read_ports():
         if not entries:
             raise ValueError(f"No CI targets defined for {port}")
         ports[port] = dict(entries=entries, allowed=allowed.split(), exclude=exclude.split(),
-                           push=push.split(), skip=skip == "1", fetch_core=fetch == "1")
+                           push=push.split(), fetch_core=fetch == "1", method=method,
+                           hamoopi=hamoopi == "1")
     return ports
 
 
@@ -41,8 +42,13 @@ def core_key(value):
 
 
 def catalog():
-    return [line.split("=", 1)[0] for line in Path("cores.env").read_text().splitlines()
-            if "=" in line and not line.lstrip().startswith("#")]
+    methods = {}
+    for line in Path("cores.env").read_text().splitlines():
+        if "=" in line and not line.lstrip().startswith("#"):
+            key, record = line.split("=", 1)
+            command = record.partition(",")[2].partition(",")[2].split()
+            methods[key] = command[0] if command else "make"
+    return methods
 
 
 def select_core(value, keys):
@@ -54,9 +60,42 @@ def select_core(value, keys):
     raise ValueError(f"Unknown core {value!r} (see cores.env)")
 
 
-def supports(port, core):
-    key = core_key(core)
-    return key not in port["exclude"] and (not port["allowed"] or key in port["allowed"])
+def supports(port, core, methods):
+    if core == "dummy":
+        return True
+    if not port["fetch_core"] or core in port["exclude"]:
+        return False
+    if port["allowed"] and core not in port["allowed"]:
+        return False
+    return (not port["method"] or port["method"] == methods[core]
+            or (core == "HAMOOPI" and port["hamoopi"]))
+
+
+def select_pairs(ports, requested, methods, push=False, standalone=False):
+    explicit = requested != "all" and not push
+    default_cores = [select_core(requested, methods)] if explicit else methods
+    for name, port in ports.items():
+        if standalone and not port["fetch_core"]:
+            continue
+        if push:
+            cores = [select_core(core, methods) for core in
+                     (port["push"] or ["GENESIS_PLUS_GX", "SNES9X2010"])]
+        elif requested == "all" and len(ports) == 1 and not port["fetch_core"]:
+            cores = ["dummy"]
+        else:
+            cores = default_cores
+
+        for core in cores:
+            if standalone and core == "dummy":
+                continue
+            if supports(port, core, methods):
+                yield name, core
+            elif explicit and len(ports) == 1:
+                raise ValueError(f"{core} has no libretro build for {name}. Select a compatible platform.")
+
+
+def frontend_rows(pairs, ports):
+    return [dict(row, core=core) for name, core in pairs for row in ports[name]["entries"]]
 
 
 def plan(action):
@@ -70,49 +109,45 @@ def plan(action):
         print(compact({"include": [row for p in selected.values() for row in p["entries"]]}))
         return
 
-    keys = catalog()
+    methods = catalog()
     if action == "ci-plan":
-        core = select_core(os.environ.get("CORE"), keys)
-        rows = []
-        for port, data in selected.items():
-            if supports(data, core):
-                rows.extend(data["entries"])
-            elif platform != "all" or not data["skip"]:
-                raise ValueError(f"{core} has no libretro build for {port}. Select a compatible platform.")
-        print(f"core={core}")
+        core = select_core(os.environ.get("CORE"), methods)
+        rows = frontend_rows(select_pairs(selected, core, methods), selected)
+        if not rows:
+            raise ValueError(f"No compatible platform for {core}")
         print("matrix=" + compact({"include": rows}))
         return
 
     event = os.environ.get("EVENT_NAME")
     requested = os.environ.get("CORE_INPUT") or "dummy"
     if action == "cd-plan":
-        if event == "release" or (requested == "all" and platform != "all"
-                                  and ports[platform]["allowed"] == ["DUMMY"]):
-            requested = "dummy"
-        cores = keys if requested == "all" else [select_core(requested, keys)]
-        if requested == "all" and platform != "all" and ports[platform]["allowed"]:
-            cores = [key for key in cores if supports(ports[platform], key)]
-        print("cores=" + compact([key.lower() for key in cores]))
+        pairs = list(select_pairs(selected, "dummy" if event == "release" else requested, methods))
+        # Keep the outer CD matrix at one job per core, with the port matrix passed to CI.
+        by_core = {}
+        for name, core in pairs:
+            by_core.setdefault(core, []).append((name, core))
+        builds = [dict(core=core.lower(), matrix=compact({"include": frontend_rows(core_pairs, selected)}))
+                  for core, core_pairs in by_core.items()]
+        if event == "release" and "wasm" in selected:
+            wasm_cores = [core for core in ("GENESIS_PLUS_GX", "SNES9X2010", "ZEEBX")
+                          if core in methods and supports(ports["wasm"], core, methods)]
+        else:
+            wasm_cores = [core for name, core in pairs if name == "wasm" and core != "dummy"]
+        print("builds=" + compact(builds))
+        print("wasm_cores=" + compact([core.lower() for core in wasm_cores]))
         return
 
     if action == "cores-plan":
         if platform != "all" and not ports[platform]["fetch_core"]:
             raise ValueError(f"No libretro build for {platform}")
-        if event == "push":
-            cores = ["GENESIS_PLUS_GX", "SNES9X2010"]
-        else:
-            cores = keys if requested == "all" else [select_core(requested, keys)]
+        by_port = {}
+        for name, core in select_pairs(selected, requested, methods, push=event == "push", standalone=True):
+            by_port.setdefault(name, []).append(core.lower())
         builds = []
-        for port, data in selected.items():
-            if not data["fetch_core"]:
-                continue
-            candidates = data["push"] if event == "push" and data["push"] else cores
-            compatible = [key.lower() for key in candidates
-                          if key.lower() != "dummy" and supports(data, key)]
-            if compatible:
-                row = data["entries"][0]
-                builds.append(dict(port=port, runner=row["runner"],
-                                   docker_platforms=row["docker_platforms"], cores=compact(compatible)))
+        for name, cores in by_port.items():
+            row = selected[name]["entries"][0]
+            builds.append(dict(port=name, runner=row["runner"],
+                               docker_platforms=row["docker_platforms"], cores=compact(cores)))
         print("builds=" + compact(builds))
         return
     raise ValueError(f"Unknown planner: {action}")

@@ -21,7 +21,6 @@ include ../../versions.env
 DOCKER ?= docker
 PORT_GENERATOR ?= Ninja
 PORT_ALLOWED_CORES ?= DUMMY
-PORT_SKIP_UNSUPPORTED_ALL ?= 1
 IMAGE ?= $(or $($(PORT_IMAGE_VAR)),rombundler-$(PORT))
 DOCKER_ARCH = $(if $(PORT_LOCAL_DOCKER_PLATFORM),--platform $(PORT_LOCAL_DOCKER_PLATFORM))
 DOCKER_RUN = $(DOCKER) run --rm $(DOCKER_ARCH) -u "$$(id -u):$$(id -g)" -v "$(ROOT):/src" -e HOME=/tmp
@@ -37,7 +36,7 @@ image:
 prepare-image: $(if $(filter 1,$(SKIP_DOCKER_BUILD)),,image)
 
 metadata:
-	@printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' '$(PORT)' '$(CI_ROWS)' '$(PORT_ALLOWED_CORES)' '$(PORT_EXCLUDED_CORES)' '$(PORT_PUSH_CORES)' '$(PORT_SKIP_UNSUPPORTED_ALL)' '$(if $(LIBRETRO_MAKEFILE),1,0)'
+	@printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' '$(PORT)' '$(CI_ROWS)' '$(PORT_ALLOWED_CORES)' '$(PORT_EXCLUDED_CORES)' '$(PORT_PUSH_CORES)' '$(if $(LIBRETRO_MAKEFILE),1,0)' '$(CORE_RESTRICT_METHOD)' '$(if $(PORT_HAMOOPI_TOOLCHAIN),1,0)'
 
 include ../../mk/$(PORT_RULES).mk
 endif

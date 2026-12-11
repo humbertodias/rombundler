@@ -162,7 +162,8 @@ jobs:
     name: Plan cores
     runs-on: ubuntu-24.04
     outputs:
-      cores: ${{ steps.set.outputs.cores }}
+      builds: ${{ steps.set.outputs.builds }}
+      wasm_cores: ${{ steps.set.outputs.wasm_cores }}
     steps:
       - uses: actions/checkout@v4
       - id: set
@@ -175,22 +176,25 @@ jobs:
 
   build:
     needs: plan
+    if: needs.plan.outputs.builds != '[]'
     strategy:
       fail-fast: false
       matrix:
-        core: ${{ fromJson(needs.plan.outputs.cores) }}
+        include: ${{ fromJSON(needs.plan.outputs.builds) }}
     uses: ./.github/workflows/ci.yml
     permissions:
       contents: write
     with:
       publish_release: ${{ github.event_name == 'release' }}
-      core: ${{ matrix.core == 'dummy' && '' || matrix.core }}
+      core: ${{ matrix.core }}
       platform: ${{ inputs.platform || 'all' }}
+      build_matrix: ${{ matrix.matrix }}
     secrets: inherit
 
   wasm-cores:
     name: wasm ${{ matrix.core }}
-    if: ${{ github.event_name == 'release' || inputs.platform == 'all' || inputs.platform == 'wasm' }}
+    needs: plan
+    if: needs.plan.outputs.wasm_cores != '[]'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     permissions:
@@ -198,10 +202,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        core:
-          - genesis_plus_gx
-          - snes9x2010
-          - zeebx
+        core: ${{ fromJSON(needs.plan.outputs.wasm_cores) }}
     steps:
       - uses: actions/checkout@v4
 

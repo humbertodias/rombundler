@@ -47,6 +47,10 @@ on:
         description: Build platform (all = every port)
         type: string
         default: all
+      build_matrix:
+        description: Build matrix already resolved by the caller
+        type: string
+        default: ""
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}-${{ inputs.platform || 'all' }}-${{ inputs.core || 'dummy' }}
@@ -58,14 +62,20 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       matrix: ${{ steps.select.outputs.matrix }}
-      core: ${{ steps.select.outputs.core }}
     steps:
       - uses: actions/checkout@v4
+        if: inputs.build_matrix == ''
       - id: select
         env:
           PLATFORM: ${{ inputs.platform || 'all' }}
           CORE: ${{ inputs.core || 'dummy' }}
-        run: make --no-print-directory -s ci-plan >> "$GITHUB_OUTPUT"
+          BUILD_MATRIX: ${{ inputs.build_matrix }}
+        run: |
+          if [[ -n "$BUILD_MATRIX" ]]; then
+            printf 'matrix=%s\n' "$BUILD_MATRIX" >> "$GITHUB_OUTPUT"
+          else
+            make --no-print-directory -s ci-plan >> "$GITHUB_OUTPUT"
+          fi
 
   build:
     needs: plan
@@ -111,16 +121,13 @@ jobs:
       - name: Build
         env:
           SKIP_DOCKER_BUILD: "1"
-          CORE_KEY: ${{ needs.plan.outputs.core }}
+          CORE_KEY: ${{ matrix.core }}
           PORT: ${{ matrix.platform }}
           VARIANT: ${{ matrix.extra }}
-          FETCH_CORE: ${{ matrix.fetch_core }}
         run: |
           set -euo pipefail
-          core=dummy
-          if [[ "$FETCH_CORE" == true ]]; then core="$CORE_KEY"; fi
-          printf 'CORE_SLUG=%s\n' "$core" >> "$GITHUB_ENV"
-          make -C "ports/$PORT" VARIANT="$VARIANT" CORE="$core"
+          printf 'CORE_SLUG=%s\n' "$CORE_KEY" >> "$GITHUB_ENV"
+          make -C "ports/$PORT" VARIANT="$VARIANT" CORE="$CORE_KEY"
 
       - name: Verify PS4 package
         if: matrix.platform == 'ps4'
