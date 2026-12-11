@@ -1,0 +1,7 @@
+PORT_PRESET=xbox360
+PORT_ROM_VAR=ROMBUNDLER_XBOX360_ROM
+PORT_LOCAL_DOCKER_PLATFORM=linux/amd64
+
+CI_ROWS=(
+  'xbox360-powerpc|ubuntu-24.04||90|linux/amd64'
+)

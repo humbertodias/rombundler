@@ -6,6 +6,12 @@ on:
       port:
         required: true
         type: string
+      runner:
+        required: true
+        type: string
+      docker_platforms:
+        required: true
+        type: string
       cores:
         required: true
         type: string
@@ -14,7 +20,7 @@ jobs:
   build:
     name: ${{ matrix.core }}
     if: inputs.cores != '[]'
-    runs-on: ${{ inputs.port == 'ps5' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: 90
     strategy:
       fail-fast: false
@@ -35,7 +41,7 @@ jobs:
           tags: rombundler-${{ inputs.port }}
           load: true
           provenance: false
-          platforms: ${{ inputs.port == 'ps5' && 'linux/arm64' || 'linux/amd64' }}
+          platforms: ${{ inputs.docker_platforms }}
           cache-from: type=gha,scope=rombundler-${{ inputs.port }}
           cache-to: type=gha,mode=max,scope=rombundler-${{ inputs.port }}
 
@@ -63,23 +69,31 @@ jobs:
           done
           ls -lh dist/*.wasm
 
-      - name: Upload archive
-        if: inputs.port != 'ps4' && inputs.port != 'ps5' && !(inputs.port == 'switch' && matrix.core == 'hamoopi')
-        uses: actions/upload-artifact@v4
-        with:
-          name: core-${{ inputs.port }}-${{ matrix.core }}
-          path: |
-            cores/${{ inputs.port }}/*.a
-            cores/${{ inputs.port }}/*.bc
-          if-no-files-found: error
-          retention-days: 14
+      - name: Locate core output
+        id: archive
+        env:
+          PORT: ${{ inputs.port }}
+          CORE: ${{ matrix.core }}
+        run: |
+          set -euo pipefail
+          ROOT="$PWD"
+          source ./cores.sh
+          archive="$(core_archive_dir "$PORT" "$CORE")"
+          {
+            echo 'path<<EOF'
+            if [[ "$archive" == "cores/$PORT" ]]; then
+              printf '%s\n' "$archive/*.a" "$archive/*.bc"
+            else
+              printf '%s\n' "${archive%/cores}/"
+            fi
+            echo EOF
+          } >> "$GITHUB_OUTPUT"
 
-      - name: Upload core package
-        if: inputs.port == 'ps4' || inputs.port == 'ps5' || (inputs.port == 'switch' && matrix.core == 'hamoopi')
+      - name: Upload core
         uses: actions/upload-artifact@v4
         with:
           name: core-${{ inputs.port }}-${{ matrix.core }}
-          path: cores/${{ inputs.port }}/${{ matrix.core }}/
+          path: ${{ steps.archive.outputs.path }}
           if-no-files-found: error
           retention-days: 14
 

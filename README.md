@@ -13,9 +13,10 @@ Based on [nanoarch](https://github.com/heuripedes/nanoarch). Configured with `co
 ## Usage
 
 - [Desktop](doc/desktop.md) (Linux, Windows, macOS)
+- [Android](doc/android.md)
 - [Nintendo Switch](doc/switch.md)
 - [PlayStation Vita](doc/vita.md)
-- [Android](doc/android.md)
+- [iOS](doc/ios.md)
 - [Xbox 360](doc/xbox360.md)
 - [Xbox](doc/xbox.md)
 - [Zeebo](doc/zeebo.md)
