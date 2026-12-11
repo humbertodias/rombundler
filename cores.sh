@@ -298,6 +298,10 @@ else
 	RUN_CMD="$(core_assemble_cmd)"
 fi
 
+if [[ "$PORT" == "pandora" ]]; then
+	RUN_CMD='export PATH="$TOOLCHAIN/bin:$PATH"; '"$RUN_CMD"
+fi
+
 echo "image: ${IMAGE}"
 echo "port: ${PORT} (make platform=${MAKE_PLATFORM})"
 echo "core: ${CORE_KEY}"
