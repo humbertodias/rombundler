@@ -4,7 +4,12 @@
 
 #include "audio.h"
 #include "platform.h"
-#include "sce.h"
+#ifdef ROMBUNDLER_PS4
+#include <orbis/AudioOut.h>
+#include <orbis/libkernel.h>
+#else
+#include "../ps5/sce.h"
+#endif
 
 enum {
 	AUDIO_RATE = 48000,
@@ -81,7 +86,12 @@ void rb_audio_init(int frequency)
 		return;
 	}
 
+#ifdef ROMBUNDLER_PS4
+	port = sceAudioOutOpen(ORBIS_USER_SERVICE_USER_ID_SYSTEM, ORBIS_AUDIO_OUT_PORT_TYPE_MAIN,
+		0, AUDIO_FRAMES, AUDIO_RATE, ORBIS_AUDIO_OUT_PARAM_FORMAT_S16_STEREO);
+#else
 	port = sceAudioOutOpen(PS5_SYSTEM_USER, 0, 0, AUDIO_FRAMES, AUDIO_RATE, AUDIO_S16_STEREO);
+#endif
 	if (port < 0) {
 		platform_debug("Could not open AudioOut");
 		return;
@@ -95,7 +105,14 @@ void rb_audio_init(int frequency)
 	atomic_store_explicit(&underruns, 0, memory_order_relaxed);
 	atomic_store_explicit(&dropped_frames, 0, memory_order_relaxed);
 	atomic_store_explicit(&running, true, memory_order_release);
-	if (pthread_create(&audio_thread, NULL, audio_worker, NULL) != 0) {
+#ifdef ROMBUNDLER_PS4
+	int32_t volume[] = {32768, 32768};
+	sceAudioOutSetVolume(port, 3, volume);
+	result = scePthreadCreate(&audio_thread, NULL, audio_worker, NULL, "rombundler-audio");
+#else
+	result = pthread_create(&audio_thread, NULL, audio_worker, NULL);
+#endif
+	if (result != 0) {
 		platform_debug("Could not start the AudioOut thread");
 		rb_audio_deinit();
 		return;
@@ -112,7 +129,11 @@ void rb_audio_deinit(void)
 {
 	atomic_store_explicit(&running, false, memory_order_release);
 	if (thread_started) {
+#ifdef ROMBUNDLER_PS4
+		scePthreadJoin(audio_thread, NULL);
+#else
 		pthread_join(audio_thread, NULL);
+#endif
 		thread_started = false;
 	}
 	if (port >= 0)
@@ -120,7 +141,7 @@ void rb_audio_deinit(void)
 	port = -1;
 }
 
-void ps5_audio_stats(unsigned *underrun_count, unsigned *dropped_count)
+void playstation_audio_stats(unsigned *underrun_count, unsigned *dropped_count)
 {
 	*underrun_count = atomic_load_explicit(&underruns, memory_order_relaxed);
 	*dropped_count = atomic_load_explicit(&dropped_frames, memory_order_relaxed);

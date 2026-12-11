@@ -88,7 +88,7 @@ void platform_enter_loop(void (*frame)(void), void (*cleanup)(void))
 			if (now > start) {
 				unsigned underruns, dropped;
 				char line[112];
-				ps5_audio_stats(&underruns, &dropped);
+				playstation_audio_stats(&underruns, &dropped);
 				snprintf(line, sizeof(line), "PS5: %.1f fps, %u audio underruns, %u dropped samples",
 					frames * 1000000.0 / (now - start), underruns, dropped);
 				platform_debug(line);

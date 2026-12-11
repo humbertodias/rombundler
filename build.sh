@@ -30,9 +30,9 @@ cd "${ROOT}"
 # shellcheck disable=SC1091
 source "${ROOT}/cores.sh"
 
-USAGE="usage: $0 linux|windows|switch|vita|ps5|wasm [shell|sdk] [--core core.a] [--fetch-core name] [--rom file]
+USAGE="usage: $0 linux|windows|switch|vita|ps4|ps5|wasm [shell|sdk] [--core core.a] [--fetch-core name] [--rom file]
        $0 macos [x86_64|arm64] [shell|sdk]
-       $0 switch|vita|ps5|wasm /path/to/core_libretro.a
+       $0 switch|vita|ps4|ps5|wasm /path/to/core_libretro.a
        $0 switch|vita|wasm --fetch-core genesis_plus_gx
        $0 ps5 --fetch-core hamoopi
        $0 wasm --fetch-core genesis --rom game.md
@@ -53,7 +53,7 @@ if [[ "${PLATFORM}" == *-* ]]; then
 fi
 
 case "${PLATFORM}" in
-  linux|windows|macos|switch|vita|ps5|wasm) ;;
+  linux|windows|macos|switch|vita|ps4|ps5|wasm) ;;
   *)
     echo "${USAGE}" >&2
     exit 1
@@ -68,6 +68,7 @@ CORE_NAME="${ROMBUNDLER_CORE_NAME:-dummy}"
 ROM_FILE=""
 case "${PLATFORM}" in
   wasm) ROM_FILE="${ROMBUNDLER_WASM_ROM:-}" ;;
+  ps4) ROM_FILE="${ROMBUNDLER_PS4_ROM:-}" ;;
   ps5) ROM_FILE="${ROMBUNDLER_PS5_ROM:-}" ;;
 esac
 WASM_LOADER=0
@@ -170,9 +171,9 @@ done
 
 if [[ -n "${FETCH_CORE}" ]]; then
   case "${PLATFORM}" in
-    switch|vita|ps5|wasm) ;;
+    switch|vita|ps4|ps5|wasm) ;;
     *)
-      echo "--fetch-core only works with switch|vita|ps5|wasm" >&2
+      echo "--fetch-core only works with switch|vita|ps4|ps5|wasm" >&2
       exit 1
       ;;
   esac
@@ -212,8 +213,8 @@ if [[ -n "${SIDE_MODULE}" ]]; then
 fi
 
 if [[ -n "${ROM_FILE}" ]]; then
-  if [[ "${PLATFORM}" != "wasm" && "${PLATFORM}" != "ps5" ]]; then
-    echo "--rom is only supported for the wasm and ps5 ports" >&2
+  if [[ "${PLATFORM}" != "wasm" && "${PLATFORM}" != "ps4" && "${PLATFORM}" != "ps5" ]]; then
+    echo "--rom is only supported for the wasm, ps4, and ps5 ports" >&2
     exit 1
   fi
   if [[ ! -f "${ROM_FILE}" ]]; then
@@ -231,9 +232,11 @@ fi
 IMAGE="rombundler-${PLATFORM}"
 if [[ "${PLATFORM}" == "ps5" ]]; then
   IMAGE="${ROMBUNDLER_PS5_IMAGE:-${IMAGE}}"
+elif [[ "${PLATFORM}" == "ps4" ]]; then
+  IMAGE="${ROMBUNDLER_PS4_IMAGE:-${IMAGE}}"
 fi
 DOCKER_PLATFORM=()
-if [[ "${PLATFORM}" == "switch" || "${PLATFORM}" == "wasm" ]]; then
+if [[ "${PLATFORM}" == "switch" || "${PLATFORM}" == "wasm" || "${PLATFORM}" == "ps4" ]]; then
   # Host tools / official images are x86_64
   DOCKER_PLATFORM=(--platform linux/amd64)
 fi
@@ -283,7 +286,7 @@ fi
 
 DOCKER_MOUNTS=(-v "${ROOT}:/src")
 CORE_CMAKE_PATH=""
-PS5_CORE_PACKAGE=""
+NATIVE_CORE_PACKAGE=""
 ROM_CMAKE_PATH=""
 
 if [[ -n "${CORE_LIBRARY}" ]]; then
@@ -302,15 +305,15 @@ if [[ -n "${CORE_LIBRARY}" ]]; then
     CORE_NAME="$(core_label_from "${CORE_LIBRARY}")"
   fi
   CORE_ABS="$(cd "$(dirname "${CORE_LIBRARY}")" && pwd)/$(basename "${CORE_LIBRARY}")"
-  if [[ "${PLATFORM}" == "ps5" && "$(basename "$(dirname "${CORE_ABS}")")" == "cores" ]]; then
+  if [[ ( "${PLATFORM}" == "ps4" || "${PLATFORM}" == "ps5" ) && "$(basename "$(dirname "${CORE_ABS}")")" == "cores" ]]; then
     PACKAGE_ROOT="$(dirname "$(dirname "${CORE_ABS}")")"
     if [[ -d "${PACKAGE_ROOT}/system" ]]; then
-      PS5_CORE_PACKAGE="/core-package"
-      DOCKER_MOUNTS+=(-v "${PACKAGE_ROOT}:${PS5_CORE_PACKAGE}:ro")
+      NATIVE_CORE_PACKAGE="/core-package"
+      DOCKER_MOUNTS+=(-v "${PACKAGE_ROOT}:${NATIVE_CORE_PACKAGE}:ro")
     fi
   fi
-  if [[ -n "${PS5_CORE_PACKAGE}" ]]; then
-    CORE_CMAKE_PATH="${PS5_CORE_PACKAGE}/cores/$(basename "${CORE_ABS}")"
+  if [[ -n "${NATIVE_CORE_PACKAGE}" ]]; then
+    CORE_CMAKE_PATH="${NATIVE_CORE_PACKAGE}/cores/$(basename "${CORE_ABS}")"
   elif [[ "${CORE_ABS}" == "${ROOT}/"* ]]; then
     CORE_CMAKE_PATH="/src/${CORE_ABS#"${ROOT}"/}"
   else
@@ -395,7 +398,9 @@ fi
 CMAKE_ROM_ARGS=()
 CMAKE_WASM_ARGS=()
 if [[ "${PLATFORM}" == "ps5" ]]; then
-  CMAKE_ROM_ARGS=(-DROMBUNDLER_PS5_ROM="${ROM_CMAKE_PATH}" -DROMBUNDLER_PS5_CORE_PACKAGE="${PS5_CORE_PACKAGE}")
+  CMAKE_ROM_ARGS=(-DROMBUNDLER_PS5_ROM="${ROM_CMAKE_PATH}" -DROMBUNDLER_PS5_CORE_PACKAGE="${NATIVE_CORE_PACKAGE}")
+elif [[ "${PLATFORM}" == "ps4" ]]; then
+  CMAKE_ROM_ARGS=(-DROMBUNDLER_PS4_ROM="${ROM_CMAKE_PATH}" -DROMBUNDLER_PS4_CORE_PACKAGE="${NATIVE_CORE_PACKAGE}")
 elif [[ "${PLATFORM}" == "wasm" ]]; then
   if [[ -n "${ROM_CMAKE_PATH}" ]]; then
     CMAKE_ROM_ARGS=(-DROMBUNDLER_WASM_ROM="${ROM_CMAKE_PATH}")

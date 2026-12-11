@@ -57,6 +57,14 @@
       "docker_platforms": "linux/amd64"
     },
     {
+      "platform": "ps4",
+      "artifact": "ps4-x86_64",
+      "runner": "ubuntu-24.04",
+      "extra": "",
+      "timeout": 90,
+      "docker_platforms": "linux/amd64"
+    },
+    {
       "platform": "ps5",
       "artifact": "ps5-x86_64",
       "runner": "ubuntu-24.04-arm",

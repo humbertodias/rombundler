@@ -11,7 +11,7 @@
 # Lookup is case-insensitive.
 #
 # Output: cores/<port>/*_libretro*.a, or cores/<port>/<core>/cores/*_libretro*.a
-# for PS5 and the Switch HAMOOPI package.
+# for PS4, PS5, and the Switch HAMOOPI package.
 # Emscripten may emit *.bc that is actually ar and is renamed to .a.
 # Optional: MAKE_FLAGS="HAVE_CHD=0" bash cores.sh switch genesis_plus_gx
 # Optional: SKIP_DOCKER_BUILD=1 (reuse existing rombundler-<port> image)
@@ -108,7 +108,8 @@ core_matrix() {
 
 core_supports_port() {
 	case "$1:$(core_normalize_key "$2")" in
-		vita:HAMOOPI|wasm:HAMOOPI) return 1 ;;
+		ps4:HAMOOPI|ps4:DUMMY) return 0 ;;
+		ps4:*|vita:HAMOOPI|wasm:HAMOOPI) return 1 ;;
 		*) return 0 ;;
 	esac
 }
@@ -117,7 +118,7 @@ core_archive_dir() {
 	local port="$1"
 	local key
 	key="$(core_normalize_key "$2")"
-	if [[ "${port}" == "ps5" || ( "${port}" == "switch" && "${key}" == "HAMOOPI" ) ]]; then
+	if [[ "${port}" == "ps4" || "${port}" == "ps5" || ( "${port}" == "switch" && "${key}" == "HAMOOPI" ) ]]; then
 		printf 'cores/%s/%s/cores\n' "${port}" "$(printf '%s' "${key}" | tr '[:upper:]' '[:lower:]')"
 	else
 		printf 'cores/%s\n' "${port}"
@@ -203,7 +204,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 cd "${ROOT}"
 
-USAGE="usage: $0 switch|vita|ps5|wasm <core_name>
+USAGE="usage: $0 switch|vita|ps4|ps5|wasm <core_name>
 examples:
   $0 switch genesis_plus_gx
   $0 vita genesis
@@ -221,6 +222,7 @@ fi
 case "${PORT}" in
 	switch) MAKE_PLATFORM=libnx ;;
 	vita) MAKE_PLATFORM=vita ;;
+	ps4) MAKE_PLATFORM=orbis ;;
 	ps5) MAKE_PLATFORM=unix ;; # Prospero cross-compiles the portable Unix recipes.
 	wasm) MAKE_PLATFORM=emscripten ;;
 	*)
@@ -235,7 +237,7 @@ if ! core_resolve "${RAW}"; then
 	exit 1
 fi
 if ! core_supports_port "${PORT}" "${CORE_KEY}"; then
-	echo "${CORE_KEY} has no libretro build for ${PORT}. Supported ports: switch, ps5." >&2
+	echo "${CORE_KEY} has no libretro build recipe for ${PORT}." >&2
 	exit 1
 fi
 
@@ -258,9 +260,11 @@ fi
 IMAGE="rombundler-${PORT}"
 if [[ "${PORT}" == "ps5" ]]; then
 	IMAGE="${ROMBUNDLER_PS5_IMAGE:-${IMAGE}}"
+elif [[ "${PORT}" == "ps4" ]]; then
+	IMAGE="${ROMBUNDLER_PS4_IMAGE:-${IMAGE}}"
 fi
 DOCKER_PLATFORM=()
-if [[ "${PORT}" == "switch" || "${PORT}" == "wasm" ]]; then
+if [[ "${PORT}" == "switch" || "${PORT}" == "wasm" || "${PORT}" == "ps4" ]]; then
 	DOCKER_PLATFORM=(--platform linux/amd64)
 fi
 
@@ -270,11 +274,16 @@ fi
 
 MAKE_FLAGS="${MAKE_FLAGS:-}"
 if [[ "${HAMOOPI}" == "1" ]]; then
+	hamoopi_generator=Ninja
 	case "${PORT}" in
 		switch) hamoopi_toolchain='-DCMAKE_TOOLCHAIN_FILE=platforms/switch/DevkitA64Libnx.cmake -DNINTENDO_SWITCH=ON' ;;
+		ps4)
+			hamoopi_generator='"Unix Makefiles"'
+			hamoopi_toolchain='-DCMAKE_TOOLCHAIN_FILE=platforms/ps4/ps4dev.cmake -DHAMOOPI_PS4=ON'
+			;;
 		ps5) hamoopi_toolchain='-DCMAKE_TOOLCHAIN_FILE="$PS5_PAYLOAD_SDK/toolchain/prospero.cmake" -DHAMOOPI_PS5=ON -DCMAKE_POSITION_INDEPENDENT_CODE=ON' ;;
 	esac
-	RUN_CMD="cmake -S . -B build-core -G Ninja -DCMAKE_BUILD_TYPE=Release -DHAMOOPI_LIBRETRO=ON ${hamoopi_toolchain}"' &&
+	RUN_CMD="cmake -S . -B build-core -G ${hamoopi_generator} -DCMAKE_BUILD_TYPE=Release -DHAMOOPI_LIBRETRO=ON ${hamoopi_toolchain}"' &&
 	cmake --build build-core --target hamoopi_libretro --parallel "$(nproc)" &&
 	cmake --install build-core --component HAMOOPI_Libretro --prefix build-core/libretro'
 else

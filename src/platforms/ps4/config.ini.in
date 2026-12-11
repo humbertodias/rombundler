@@ -1,0 +1,4 @@
+title = ROMBundler
+rom = @PS4_ROM_PATH@
+map_analog_to_dpad = true
+port0 = 1

@@ -21,6 +21,8 @@ const char *platform_srm_path(void);
 const char *platform_core_directory(void);
 #ifdef ROMBUNDLER_PS5
 const char *ps5_system_directory(void);
+#elif defined(ROMBUNDLER_PS4)
+const char *ps4_system_directory(void);
 #endif
 void platform_prepare_core(const char *path);
 int platform_gl_enable_texture_2d(void);
