@@ -17,13 +17,14 @@ on:
           - linux
           - windows
           - macos
+          - ios
           - switch
           - xbox360
           - xbox
           - zeebo
+          - ps2
           - ps3
           - vita
-          - ps2
           - ps4
           - ps5
           - wasm
@@ -60,42 +61,22 @@ jobs:
           CORE: ${{ inputs.core || 'dummy' }}
         run: |
           set -euo pipefail
-          matrix="$(jq -ec --arg platform "$PLATFORM" '
-            .include |= map(select($platform == "all" or .platform == $platform))
-            | select(.include | length > 0)
-          ' .github/build-platforms.json)" || {
+          ROOT="$PWD"
+          source ./cores.sh
+          matrix="$(port_matrix "$PLATFORM")" || {
             echo "Unknown build platform: $PLATFORM" >&2
             exit 1
           }
-          ROOT="$PWD"
-          source ./cores.sh
           core="$(core_select_one "$CORE")"
-          if [[ "$PLATFORM" == all ]] && ! core_supports_port ps4 "$core"; then
-            echo "$core has no PS4 recipe. Excluding PS4 from the all-platform build."
-            matrix="$(jq -c '.include |= map(select(.platform != "ps4"))' <<< "$matrix")"
-          fi
-          if [[ "$PLATFORM" == all ]] && ! core_supports_port ps2 "$core"; then
-            matrix="$(jq -c '.include |= map(select(.platform != "ps2"))' <<< "$matrix")"
-          fi
-          if [[ "$PLATFORM" == all ]] && ! core_supports_port xbox360 "$core"; then
-            echo "$core has no xbox360 recipe. Excluding xbox360 from the all-platform build."
-            matrix="$(jq -c '.include |= map(select(.platform != "xbox360"))' <<< "$matrix")"
-          fi
-          if [[ "$PLATFORM" == all ]] && ! core_supports_port xbox "$core"; then
-            echo "$core has no xbox recipe. Excluding xbox from the all-platform build."
-            matrix="$(jq -c '.include |= map(select(.platform != "xbox"))' <<< "$matrix")"
-          fi
-          if [[ "$PLATFORM" == all ]] && ! core_supports_port zeebo "$core"; then
-            echo "$core has no zeebo recipe. Excluding zeebo from the all-platform build."
-            matrix="$(jq -c '.include |= map(select(.platform != "zeebo"))' <<< "$matrix")"
-          fi
-          if [[ "$PLATFORM" == all ]] && ! core_supports_port ps3 "$core"; then
-            echo "$core has no ps3 recipe. Excluding ps3 from the all-platform build."
-            matrix="$(jq -c '.include |= map(select(.platform != "ps3"))' <<< "$matrix")"
-          fi
           ports="$(jq -r '.include[].platform' <<< "$matrix" | sort -u)"
           while IFS= read -r port; do
-            if ! core_supports_port "$port" "$core"; then
+            if core_supports_port "$port" "$core"; then
+              continue
+            fi
+            if [[ "$PLATFORM" == all ]] && port_skips_unsupported_core_in_all "$port"; then
+              echo "$core has no $port recipe. Excluding $port from the all-platform build."
+              matrix="$(jq -c --arg port "$port" '.include |= map(select(.platform != $port))' <<< "$matrix")"
+            else
               echo "$core has no libretro build for $port. Select a compatible platform." >&2
               exit 1
             fi
@@ -150,18 +131,14 @@ jobs:
           CORE_KEY: ${{ needs.plan.outputs.core }}
         run: |
           set -euo pipefail
-          args=(${{ matrix.platform }})
+          args=("${{ matrix.platform }}")
           if [[ -n "${{ matrix.extra }}" ]]; then
-            args+=(${{ matrix.extra }})
+            args+=("${{ matrix.extra }}")
           fi
           core_slug=dummy
-          if [[ "${CORE_KEY}" != "dummy" ]]; then
-            case "${{ matrix.platform }}" in
-              switch|vita|ps2|ps4|ps5|wasm)
-                args+=(--fetch-core "${CORE_KEY}")
-                core_slug="${CORE_KEY}"
-                ;;
-            esac
+          if [[ "${CORE_KEY}" != "dummy" && "${{ matrix.fetch_core }}" == true ]]; then
+            args+=(--fetch-core "${CORE_KEY}")
+            core_slug="${CORE_KEY}"
           fi
           echo "CORE_SLUG=${core_slug}" >> "$GITHUB_ENV"
           echo "build.sh ${args[*]}"

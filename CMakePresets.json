@@ -90,13 +90,6 @@
       "toolchainFile": "${sourceDir}/cmake/toolchains/vitasdk.cmake"
     },
     {
-      "name": "ps2",
-      "inherits": "base",
-      "displayName": "PlayStation 2 (ps2dev)",
-      "binaryDir": "${sourceDir}/build-ps2",
-      "toolchainFile": "${sourceDir}/cmake/toolchains/ps2dev.cmake"
-    },
-    {
       "name": "ps4",
       "inherits": "base",
       "generator": "Unix Makefiles",
@@ -117,6 +110,20 @@
       "displayName": "WebAssembly (Emscripten)",
       "binaryDir": "${sourceDir}/build-wasm",
       "toolchainFile": "${sourceDir}/cmake/toolchains/emscripten.cmake"
+    },
+    {
+      "name": "ios",
+      "inherits": "base",
+      "displayName": "iOS device (ARM64)",
+      "binaryDir": "${sourceDir}/build-ios",
+      "toolchainFile": "${sourceDir}/cmake/toolchains/osxcross-ios.cmake"
+    },
+    {
+      "name": "ios-simulator",
+      "inherits": "base",
+      "displayName": "iOS Simulator (ARM64)",
+      "binaryDir": "${sourceDir}/build-ios-simulator",
+      "toolchainFile": "${sourceDir}/cmake/toolchains/osxcross-ios-simulator.cmake"
     }
   ],
   "buildPresets": [
@@ -131,9 +138,10 @@
     { "name": "ps3", "configurePreset": "ps3" },
     { "name": "switch", "configurePreset": "switch" },
     { "name": "vita", "configurePreset": "vita" },
-    { "name": "ps2", "configurePreset": "ps2" },
     { "name": "ps4", "configurePreset": "ps4" },
     { "name": "ps5", "configurePreset": "ps5" },
-    { "name": "wasm", "configurePreset": "wasm" }
+    { "name": "wasm", "configurePreset": "wasm" },
+    { "name": "ios", "configurePreset": "ios" },
+    { "name": "ios-simulator", "configurePreset": "ios-simulator" }
   ]
 }

@@ -15,13 +15,14 @@ on:
           - linux
           - windows
           - macos
+          - ios
           - switch
           - xbox360
           - xbox
           - zeebo
+          - ps2
           - ps3
           - vita
-          - ps2
           - ps4
           - ps5
           - wasm
@@ -171,11 +172,11 @@ jobs:
           if [[ "$EVENT_NAME" == "release" ]]; then
             CORE_INPUT=dummy
           fi
-          if [[ ( "$PLATFORM" == ps3 || "$PLATFORM" == zeebo || "$PLATFORM" == xbox || "$PLATFORM" == xbox360 ) && "$CORE_INPUT" == all ]]; then
+          if [[ "$CORE_INPUT" == all ]] && port_has_only_dummy "$PLATFORM"; then
             CORE_INPUT=dummy
           fi
           cores="$(core_matrix "$CORE_INPUT")"
-          if [[ ( "$PLATFORM" == ps4 || "$PLATFORM" == ps2 ) && "$CORE_INPUT" == all ]]; then
+          if [[ "$CORE_INPUT" == all ]] && port_has_core_allowlist "$PLATFORM"; then
             compatible=()
             while IFS= read -r core; do
               if core_supports_port "$PLATFORM" "$core"; then

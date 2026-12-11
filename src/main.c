@@ -1,5 +1,7 @@
 #ifdef ROMBUNDLER_PS2
 #include <SDL2/SDL_main.h>
+#elif defined(ROMBUNDLER_APPLE_MOBILE)
+#include <SDL3/SDL_main.h>
 #endif
 #include <stdio.h>
 #include <stdlib.h>
