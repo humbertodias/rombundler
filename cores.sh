@@ -152,7 +152,7 @@ core_assemble_cmd() {
 			fi
 		fi
 		if [[ "$PORT" == "dreamcast" ]]; then
-			cmd+=" CC=kos-cc AR=kos-ar STATIC_LINKING=1 fpic= TARGET=fceumm_libretro_dreamcast.a"
+			cmd+=" CC=kos-cc AR=kos-ar STATIC_LINKING=1 fpic= TARGET=fceumm_libretro_dreamcast.a PLATFORM_DEFINES='-Dflashrom_read=fceumm_flashrom_read -Dflashrom_write=fceumm_flashrom_write'"
 		fi
 		if [[ "${cmd}" != *" -j"* ]]; then
 			cmd+=' -j$(nproc)'
@@ -165,7 +165,7 @@ core_assemble_cmd() {
 		fi
 	elif [[ "${cmd}" == cmake\ * ]]; then
 		if [[ "$PORT" == "dreamcast" ]]; then
-			cmd+=" CC=kos-cc AR=kos-ar STATIC_LINKING=1 fpic= TARGET=fceumm_libretro_dreamcast.a"
+			cmd+=" CC=kos-cc AR=kos-ar STATIC_LINKING=1 fpic= TARGET=fceumm_libretro_dreamcast.a PLATFORM_DEFINES='-Dflashrom_read=fceumm_flashrom_read -Dflashrom_write=fceumm_flashrom_write'"
 		fi
 		if [[ "${cmd}" != *" -j"* ]]; then
 			cmd+=' -j$(nproc)'
@@ -296,6 +296,10 @@ if [[ "${HAMOOPI}" == "1" ]]; then
 	cmake --install build-core --component HAMOOPI_Libretro --prefix build-core/libretro'
 else
 	RUN_CMD="$(core_assemble_cmd)"
+fi
+
+if [[ "$PORT" == "dreamcast" ]]; then
+	RUN_CMD='export PATH="$KOS_BASE/utils/build_wrappers:$KOS_BASE/utils/gnu_wrappers:$PATH"; '"$RUN_CMD"
 fi
 
 echo "image: ${IMAGE}"
