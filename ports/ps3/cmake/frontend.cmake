@@ -35,16 +35,9 @@ target_link_libraries (rombundler PRIVATE ${ROMBUNDLER_CORE_LIBRARY} SDL3::SDL3-
 )
 set_target_properties (rombundler PROPERTIES SUFFIX ".elf" POSITION_INDEPENDENT_CODE OFF)
 
-set (_rom "${ROMBUNDLER_PS3_ROM}")
-if (NOT _rom AND NOT ROMBUNDLER_CORE_LIBRARY)
-  set (_rom "${ROMBUNDLER_SHARED_DIR}/assets/dummy.bin")
-endif ()
+rombundler_select_rom ("${ROMBUNDLER_PS3_ROM}" _rom _extension PLATFORM PS3)
 set (_app "${STAGE_DIR}")
 if (_rom)
-  get_filename_component (_extension "${_rom}" LAST_EXT)
-  if (NOT _extension MATCHES "^([.][A-Za-z0-9_+-]+)?$")
-    message (FATAL_ERROR "Unsupported PS3 ROM filename extension: ${_extension}")
-  endif ()
   set (PS3_ROM_PATH "game${_extension}")
 
 endif ()
