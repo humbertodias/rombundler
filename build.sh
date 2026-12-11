@@ -30,9 +30,9 @@ cd "${ROOT}"
 # shellcheck disable=SC1091
 source "${ROOT}/cores.sh"
 
-USAGE="usage: $0 linux|windows|macos|switch|xbox360|vita|xbox|zeebo|ps3|ps4|ps5|wasm [shell|sdk] [--core core.a] [--fetch-core name] [--rom file]
+USAGE="usage: $0 linux|windows|macos|ios|switch|vita|xbox360|xbox|zeebo|ps3|ps4|ps5|wasm [shell|sdk] [--core core.a] [--fetch-core name] [--rom file]
        $0 macos [x86_64|arm64] [shell|sdk]
-       $0 switch|xbox360|vita|xbox|zeebo|ps3|ps4|ps5|wasm /path/to/core_libretro.a
+       $0 switch|vita|xbox360|xbox|zeebo|ps3|ps4|ps5|wasm /path/to/core_libretro.a
        $0 switch|vita|wasm --fetch-core genesis_plus_gx
        $0 ps5 --fetch-core hamoopi
        $0 wasm --fetch-core genesis --rom game.md
@@ -53,7 +53,7 @@ if [[ "${PLATFORM}" == *-* ]]; then
 fi
 
 case "${PLATFORM}" in
-  linux|windows|macos|switch|xbox360|vita|xbox|zeebo|ps3|ps4|ps5|wasm) ;;
+  linux|windows|macos|ios|switch|vita|xbox360|xbox|zeebo|ps3|ps4|ps5|wasm) ;;
   *)
     echo "${USAGE}" >&2
     exit 1
@@ -62,12 +62,14 @@ esac
 
 WANT_SHELL=0
 MAC_ARCH=""
+APPLE_VARIANT=""
 CORE_LIBRARY="${ROMBUNDLER_CORE_LIBRARY:-}"
 FETCH_CORE=""
 CORE_NAME="${ROMBUNDLER_CORE_NAME:-dummy}"
 ROM_FILE=""
 case "${PLATFORM}" in
   wasm) ROM_FILE="${ROMBUNDLER_WASM_ROM:-}" ;;
+  ios) ROM_FILE="${ROMBUNDLER_APPLE_ROM:-}" ;;
   xbox360) ROM_FILE="${ROMBUNDLER_XBOX360_ROM:-}" ;;
   xbox) ROM_FILE="${ROMBUNDLER_XBOX_ROM:-}" ;;
   zeebo) ROM_FILE="${ROMBUNDLER_ZEEBO_ROM:-}" ;;
@@ -99,6 +101,14 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     shell|sdk)
       WANT_SHELL=1
+      shift
+      ;;
+    device|simulator)
+      if [[ "$PLATFORM" != "ios" ]]; then
+        echo "device and simulator are only available on iOS" >&2
+        exit 1
+      fi
+      APPLE_VARIANT="$1"
       shift
       ;;
     --core)
@@ -217,8 +227,8 @@ if [[ -n "${SIDE_MODULE}" ]]; then
 fi
 
 if [[ -n "${ROM_FILE}" ]]; then
-  if [[ "${PLATFORM}" != "wasm" && "${PLATFORM}" != "xbox360" && "${PLATFORM}" != "xbox" && "${PLATFORM}" != "zeebo" && "${PLATFORM}" != "ps3" && "${PLATFORM}" != "ps4" && "${PLATFORM}" != "ps5" ]]; then
-    echo "--rom is only supported for the wasm, xbox360, xbox, zeebo, ps3, ps4, and ps5 ports" >&2
+  if [[ "${PLATFORM}" != "wasm" && "${PLATFORM}" != "ios" && "${PLATFORM}" != "xbox360" && "${PLATFORM}" != "xbox" && "${PLATFORM}" != "zeebo" && "${PLATFORM}" != "ps3" && "${PLATFORM}" != "ps4" && "${PLATFORM}" != "ps5" ]]; then
+    echo "--rom is only supported for the iOS, WASM, Xbox 360, Xbox, Zeebo, PS3, PS4, and PS5 ports" >&2
     exit 1
   fi
   if [[ ! -f "${ROM_FILE}" ]]; then
@@ -240,7 +250,7 @@ elif [[ "${PLATFORM}" == "ps4" ]]; then
   IMAGE="${ROMBUNDLER_PS4_IMAGE:-${IMAGE}}"
 fi
 DOCKER_PLATFORM=()
-if [[ "${PLATFORM}" == "switch" || "${PLATFORM}" == "wasm" || "${PLATFORM}" == "xbox360" || "${PLATFORM}" == "xbox" || "${PLATFORM}" == "zeebo" || "${PLATFORM}" == "ps3" || "${PLATFORM}" == "ps4" ]]; then
+if [[ "${PLATFORM}" == "switch" || "${PLATFORM}" == "wasm" || "${PLATFORM}" == "ios" || "${PLATFORM}" == "xbox360" || "${PLATFORM}" == "xbox" || "${PLATFORM}" == "zeebo" || "${PLATFORM}" == "ps3" || "${PLATFORM}" == "ps4" ]]; then
   # Host tools / official images are x86_64
   DOCKER_PLATFORM=(--platform linux/amd64)
 fi
@@ -346,6 +356,9 @@ if [[ -n "${SIDE_MODULE}" ]]; then
 fi
 
 PRESET="${PLATFORM}"
+if [[ "$APPLE_VARIANT" == simulator ]]; then
+  PRESET="$PLATFORM-simulator"
+fi
 if [[ "${PLATFORM}" == "macos" ]]; then
   case "${MAC_ARCH}" in
     ""|static|x86_64|amd64) PRESET="macos-x86_64" ;;
@@ -401,7 +414,9 @@ fi
 
 CMAKE_ROM_ARGS=()
 CMAKE_WASM_ARGS=()
-if [[ "${PLATFORM}" == "xbox360" ]]; then
+if [[ "${PLATFORM}" == "ios" ]]; then
+  CMAKE_ROM_ARGS=(-DROMBUNDLER_APPLE_ROM="${ROM_CMAKE_PATH}")
+elif [[ "${PLATFORM}" == "xbox360" ]]; then
   CMAKE_ROM_ARGS=(-DROMBUNDLER_XBOX360_ROM="${ROM_CMAKE_PATH}")
 elif [[ "${PLATFORM}" == "xbox" ]]; then
   CMAKE_ROM_ARGS=(-DROMBUNDLER_XBOX_ROM="${ROM_CMAKE_PATH}")

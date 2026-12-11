@@ -108,6 +108,8 @@ core_matrix() {
 
 core_supports_port() {
 	case "$1:$(core_normalize_key "$2")" in
+		ios:DUMMY) return 0 ;;
+		ios:*) return 1 ;;
 		xbox360:DUMMY) return 0 ;;
 		xbox360:*) return 1 ;;
 		xbox:DUMMY) return 0 ;;
