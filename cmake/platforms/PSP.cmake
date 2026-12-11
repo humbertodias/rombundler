@@ -12,7 +12,10 @@ else ()
   list (APPEND ROMBUNDLER_PLATFORM_SOURCES "${CMAKE_SOURCE_DIR}/src/dummy_core.c")
 endif ()
 rombundler_add_frontend ()
-target_compile_definitions (rombundler PRIVATE ROMBUNDLER_SOFTWARE_VIDEO=1 ROMBUNDLER_PSP=1)
+target_compile_definitions (rombundler PRIVATE ROMBUNDLER_SOFTWARE_VIDEO=1 ROMBUNDLER_PSP=1
+  ROMBUNDLER_APP_DIRECTORY_INIT=psp_set_app_directory
+  ROMBUNDLER_LIBRETRO_PATH_HELPERS=1
+)
 target_compile_options (rombundler PRIVATE -G0)
 find_package (SDL3 CONFIG REQUIRED)
 target_link_libraries (rombundler PRIVATE ${ROMBUNDLER_CORE_LIBRARY} SDL3::SDL3-static pspdebug psppower)
