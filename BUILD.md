@@ -16,13 +16,19 @@ The Make targets use per-port Docker images by default and require GNU Make. See
 ```shell
 make -C ports/psp
 make -C ports/psp CORE=fceumm ROM=/path/to/game.nes
-make -C ports/psp -f Makefile.libretro CORE=fceumm
+make -f Makefile.libretro PORT=psp CORE=fceumm
 make -C ports/tvos VARIANT=simulator
 ```
 
 From the repository root, `make psp` and `make build PORT=psp` are shortcuts for the frontend build. With `-C`, relative paths for `ROM`, `CORE_LIB` and `SIDE_MODULE` start in the selected port directory. The root shortcuts resolve paths from the repository root.
 
-Set `CORE` to a name in [`cores.env`](cores.env) to compile a static core in the port's toolchain image. Use `CORE_LIB` to link an existing archive and `ROM` to include a game on ports that support it. `make loader PORT=wasm` builds the GitHub Pages loader. `make side-module PORT=wasm SIDE_MODULE=core.a` creates `dist/<core>.wasm`.
+Run `make libretro PORT=<port> CORE=<name>` to compile a supported core from [`cores.env`](cores.env) in the port's toolchain image. Android, iOS, Linux, macOS, PS3, tvOS, Windows, Xbox, Xbox 360 and Zeebo support `fceumm`. The Cores workflow uses the same recipes.
+
+Ports that link static cores accept `CORE=<name>` in the frontend build or `CORE_LIB` for a prebuilt archive. For desktop builds, build the frontend and the core separately. The core build writes a `.dylib`, `.so` or `.dll` under `cores/<port>/`. Copy it into the frontend bundle and set `core` in `config.ini` to load it at runtime. [Desktop guide](ports/shared/docs/desktop.md)
+
+Cores uses the default target for each port. For a standalone macOS ARM64 core, pass `VARIANT=arm64`. For an iOS or tvOS simulator core, pass `VARIANT=simulator`.
+
+Use `ROM` to include a game on ports that support it. `make loader PORT=wasm` builds the GitHub Pages loader. `make side-module PORT=wasm SIDE_MODULE=core.a` creates `dist/<core>.wasm`.
 
 Each command runs CMake inside the corresponding toolchain image. The existing CMake presets remain available for direct use. Desktop links GLFW and OpenAL-Soft statically. WASM uses Emscripten ports. Output is the folder `dist/ROMBundler-<port>-<core>-<arch>/` (`core` defaults to `dummy`). The PS4 build writes ROMBundler.pkg and the PS5 build writes `rombundler-ps5-title.zip` in that folder. If the BennuGD64 toolchain image is already installed, reuse it with `SKIP_DOCKER_BUILD=1 ROMBUNDLER_PS5_IMAGE=bennugd64-ps5 make build PORT=ps5`.
 
@@ -43,8 +49,7 @@ Zed, VS Code, and Cursor can use [Dev Containers](https://containers.dev/) (`.de
 Use a lowercase ID made of letters and digits. Put the port's files in the following locations.
 
 - `ports/<id>/Makefile` declares the frontend toolchain and ROM support.
-- `ports/<id>/Makefile.libretro` declares libretro recipes for ports that build cores from the catalog.
-- `ports/<id>/port.mk` holds shared settings, including CI targets, for ports with libretro.
+- `ports/<id>/port.mk` holds shared settings, including CI targets and Libretro recipes.
 - `ports/<id>/cmake/` contains the platform descriptor, toolchains, frontend rules, and any named presets. Register `cmake/CMakePresets.json` in the root `CMakePresets.json`.
 - `ports/<id>/src/` contains platform-specific source code and headers.
 - `ports/<id>/assets/` contains configuration templates and files included in the bundle.
@@ -61,17 +66,23 @@ For example, save this as `ports/example/Makefile`:
 ```make
 PORT_TOOLCHAIN := ports/example/cmake/example.toolchain.cmake
 PORT_ROM_VAR := ROMBUNDLER_EXAMPLE_ROM
+
+include port.mk
+include ../shared/mk/port.mk ../shared/mk/frontend.mk
+```
+
+In `ports/example/port.mk`, set the image platform and CI artifact.
+
+```make
 PORT_LOCAL_DOCKER_PLATFORM := linux/amd64
 CI_ARTIFACT := example-powerpc
-
-include ../shared/mk/port.mk ../shared/mk/frontend.mk
 ```
 
 A single CI target needs only `CI_ARTIFACT`. The defaults are `ubuntu-24.04`, 90 minutes and `linux/amd64`. Set `CI_RUNNER`, `CI_TIMEOUT` or `CI_DOCKER_PLATFORM` to override them. Use `CI_ROWS` for multiple targets. Each row contains artifact, runner, variant, timeout and Docker platform, separated by `|`. Separate rows with spaces.
 
-A libretro port adds `Makefile.libretro` and `port.mk` in the same directory. Put shared image settings, core compatibility and CI targets in `port.mk`. Include it before the shared rules in both entry Makefiles. The frontend uses `include ../shared/mk/port.mk ../shared/mk/frontend.mk`, and libretro uses `include ../shared/mk/port.mk ../shared/mk/libretro.mk`. Set `PORT_MAKE_PLATFORM` and any `PORT_CORE_MAKE_FLAGS` in `Makefile.libretro`. An empty `PORT_ALLOWED_CORES` in `port.mk` enables the full catalog. The shared rules get the platform ID from the directory name.
+A port that builds cores from the catalog sets `PORT_MAKE_PLATFORM` in its `port.mk`. Keep Docker image settings, core compatibility, toolchain flags such as `PORT_CORE_MAKE_FLAGS`, and CI targets in that file. The root `Makefile.libretro` loads the settings for the selected `PORT`. The frontend includes its local `port.mk` before `include ../shared/mk/port.mk ../shared/mk/frontend.mk`. An empty `PORT_ALLOWED_CORES` enables the full catalog, subject to the port's build method and exclusions.
 
-The Cores workflow calls `ci-build`, which uses the port's `CI_CORE_TARGET` and defaults to `build`. WASM selects `side-module`.
+The Cores workflow calls `ci-build`, which uses the port's `CI_CORE_TARGET` and defaults to `build`. WASM selects `side-module`. Desktop ports set `PORT_CORE_SHARED_EXT` to publish libraries for runtime loading.
 
 Core-specific recipes live in `ports/shared/mk/recipes/`. A `port-recipe` entry in `cores.env` is available on ports that list the core in `PORT_CORE_RECIPES` and allow it under their compatibility rules. Toolchain settings live in the port's Makefiles.
 
@@ -87,7 +98,7 @@ set (ROMBUNDLER_ARCH "powerpc")
 set (ROMBUNDLER_PLATFORM_FILE "${CMAKE_CURRENT_LIST_DIR}/frontend.cmake")
 ```
 
-Run `make -C ports/<id>` to build the frontend. Use `make -C ports/<id> -f Makefile.libretro CORE=<name>` for a standalone core build. The `all` matrix discovers the descriptor automatically. To expose the port as an individual choice in GitHub's manual dropdowns, add its ID to the relevant workflows' `workflow_dispatch` options.
+Run `make -C ports/<id>` to build the frontend. Use `make -f Makefile.libretro PORT=<id> CORE=<name>` for a standalone core build. The `all` matrix discovers the descriptor automatically. To expose the port as an individual choice in GitHub's manual dropdowns, add its ID to the relevant workflows' `workflow_dispatch` options.
 
 CI checks the manual dropdowns against the port metadata and `cores.env`. The Cores platform dropdown lists ports with standalone Libretro builds. Run `make check-dropdowns` locally with PyYAML installed for the selected Python interpreter.
 
@@ -103,6 +114,17 @@ make build PORT=linux NATIVE=1
 ```
 
 For a target that links a static Libretro core, compile the core separately and pass its archive as `CORE_LIB`. You can pass extra CMake configuration arguments as `CMAKE_ARGS`.
+
+### Libretro cores
+
+From the repository root, use `Makefile.libretro` to build a core from [`cores.env`](cores.env) with the local macOS or Linux toolchain.
+
+```shell
+make -f Makefile.libretro CORE=genesis_plus_gx STATIC=0
+make -f Makefile.libretro CORE=genesis_plus_gx STATIC=1
+```
+
+The build stages the library under `cores/macos-native/` on macOS or `cores/linux-native/` on Linux. `STATIC=0` is the default and builds a `.dylib` or `.so` for `core` in `config.ini`. `STATIC=1` builds an `.a` for link-time use and requires an upstream Make recipe that supports `STATIC_LINKING`. Build the archive with the toolchain for the frontend's target before passing it as `CORE_LIB`. Catalog entries with platform-specific recipes still use the corresponding port build.
 
 ### Desktop
 

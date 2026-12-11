@@ -1,11 +1,13 @@
 # Port defaults, Docker toolchain and CI metadata.
 .DEFAULT_GOAL := build
+PORT_CONFIG_ROOT ?= ../..
+ifeq ($(PORT_CONFIG_ROOT),../..)
 override PORT := $(lastword $(notdir $(CURDIR)))
-ROOT := $(abspath ../..)
+endif
+ROOT := $(abspath $(PORT_CONFIG_ROOT))
 FRONTEND_MAKEFILE := Makefile
-LIBRETRO_MAKEFILE := $(wildcard Makefile.libretro)
 
-include ../../versions.env
+include $(PORT_CONFIG_ROOT)/versions.env
 
 DOCKER ?= docker
 NATIVE ?= 0
@@ -20,7 +22,7 @@ CI_DOCKER_PLATFORM ?= linux/amd64
 CI_ROWS ?= $(if $(CI_ARTIFACT),$(CI_ARTIFACT)|$(CI_RUNNER)||$(CI_TIMEOUT)|$(CI_DOCKER_PLATFORM))
 
 ifneq ($(strip $(PORT_CORE_RECIPES)),)
-include $(addprefix ../shared/mk/recipes/,$(addsuffix .mk,$(PORT_CORE_RECIPES)))
+include $(addprefix $(PORT_CONFIG_ROOT)/ports/shared/mk/recipes/,$(addsuffix .mk,$(PORT_CORE_RECIPES)))
 endif
 
 .PHONY: image prepare-image metadata
@@ -35,4 +37,4 @@ prepare-image: $(if $(filter 1,$(SKIP_DOCKER_BUILD)),,image)
 endif
 
 metadata:
-	@printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' '$(PORT)' '$(CI_ROWS)' '$(PORT_ALLOWED_CORES)' '$(PORT_EXCLUDED_CORES)' '$(PORT_PUSH_CORES)' '$(if $(LIBRETRO_MAKEFILE),1,0)' '$(CORE_RESTRICT_METHOD)' '$(PORT_CORE_RECIPES)'
+	@printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' '$(PORT)' '$(CI_ROWS)' '$(PORT_ALLOWED_CORES)' '$(PORT_EXCLUDED_CORES)' '$(PORT_PUSH_CORES)' '$(PORT_MAKE_PLATFORM)' '$(CORE_RESTRICT_METHOD)' '$(PORT_CORE_RECIPES)' '$(PORT_CORE_SHARED_EXT)'

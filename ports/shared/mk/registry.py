@@ -19,7 +19,9 @@ def read_ports():
     ports = {}
     artifacts = set()
     for line in metadata.splitlines():
-        port, rows, allowed, exclude, push, fetch, method, recipes = line.split("\t")
+        port, rows, allowed, exclude, push, core_platform, method, recipes, shared_ext = line.split("\t")
+        has_core_build = bool(core_platform)
+        bundle_core = has_core_build and not shared_ext
         entries = []
         for row in rows.split():
             artifact, runner, variant, timeout, docker_platform = row.split("|")
@@ -28,11 +30,11 @@ def read_ports():
             artifacts.add(artifact)
             entries.append(dict(platform=port, artifact=artifact, runner=runner,
                                 extra=variant, timeout=int(timeout),
-                                docker_platforms=docker_platform, fetch_core=fetch == "1"))
+                                docker_platforms=docker_platform, fetch_core=bundle_core))
         if not entries:
             raise ValueError(f"No CI targets defined for {port}")
         ports[port] = dict(entries=entries, allowed=allowed.split(), exclude=exclude.split(),
-                           push=push.split(), fetch_core=fetch == "1", method=method,
+                           push=push.split(), has_core_build=has_core_build, bundle_core=bundle_core, method=method,
                            recipes=recipes.split())
     return ports
 
@@ -63,7 +65,7 @@ def select_core(value, keys):
 def supports(port, core, methods):
     if core == "dummy":
         return True
-    if not port["fetch_core"] or core in port["exclude"]:
+    if not port["has_core_build"] or core in port["exclude"]:
         return False
     if port["allowed"] and core not in port["allowed"]:
         return False
@@ -77,12 +79,12 @@ def select_pairs(ports, requested, methods, push=False, standalone=False):
     explicit = requested != "all" and not push
     default_cores = [select_core(requested, methods)] if explicit else methods
     for name, port in ports.items():
-        if standalone and not port["fetch_core"]:
+        if standalone and not port["has_core_build"]:
             continue
         if push:
             cores = [select_core(core, methods) for core in
                      (port["push"] or ["GENESIS_PLUS_GX", "SNES9X2010"])]
-        elif requested == "all" and len(ports) == 1 and not port["fetch_core"]:
+        elif requested == "all" and len(ports) == 1 and not port["bundle_core"] and not standalone:
             cores = ["dummy"]
         else:
             cores = default_cores
@@ -90,9 +92,11 @@ def select_pairs(ports, requested, methods, push=False, standalone=False):
         for core in cores:
             if standalone and core == "dummy":
                 continue
-            if supports(port, core, methods):
+            if (standalone or core == "dummy" or port["bundle_core"]) and supports(port, core, methods):
                 yield name, core
             elif explicit and len(ports) == 1:
+                if not standalone and port["has_core_build"] and not port["bundle_core"]:
+                    raise ValueError(f"Use the Cores workflow for {name} and load the library at runtime.")
                 raise ValueError(f"{core} has no libretro build for {name}. Select a compatible platform.")
 
 
@@ -147,7 +151,7 @@ def plan(action):
         return
 
     if action == "cores-plan":
-        if platform != "all" and not ports[platform]["fetch_core"]:
+        if platform != "all" and not ports[platform]["has_core_build"]:
             raise ValueError(f"No libretro build for {platform}")
         by_port = {}
         for name, core in select_pairs(selected, requested, methods, push=event == "push", standalone=True):

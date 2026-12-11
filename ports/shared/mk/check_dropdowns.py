@@ -36,7 +36,7 @@ def check_choice(path, name, config, expected):
 def main():
     ports = read_ports()
     platforms = {"all", *ports}
-    core_platforms = {"all", *(port for port, data in ports.items() if data["fetch_core"])}
+    core_platforms = {"all", *(port for port, data in ports.items() if data["has_core_build"])}
     cores = {"all", "dummy", *(key.lower() for key in catalog())}
     expected = {
         "ci": {"platform": platforms},

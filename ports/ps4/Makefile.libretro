@@ -1,5 +1,0 @@
-PORT_MAKE_PLATFORM := orbis
-PORT_HAMOOPI_GENERATOR := "Unix Makefiles"
-
-include port.mk
-include ../shared/mk/port.mk ../shared/mk/libretro.mk

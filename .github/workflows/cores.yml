@@ -1,8 +1,8 @@
 name: Cores
 
-# Build static libretro archives inside each port image.
+# Build Libretro libraries inside each port image.
 # The wasm job also links that archive into a droppable side-module .wasm.
-# workflow_dispatch: pick dummy (skip), all, or a name from cores.env.
+# workflow_dispatch: pick dummy (skip), all compatible cores, or a core from cores.env.
 
 on:
   workflow_dispatch:
@@ -14,18 +14,28 @@ on:
         default: all
         options:
           - all
+          - android
           - dreamcast
-          - switch
-          - wii
-          - vita
-          - psp
-          - ps4
-          - ps2
-          - ps5
+          - ios
+          - linux
+          - macos
           - pandora
+          - ps2
+          - ps3
+          - ps4
+          - ps5
+          - psp
+          - switch
+          - tvos
+          - vita
           - wasm
+          - wii
+          - windows
+          - xbox
+          - xbox360
+          - zeebo
       core:
-        description: "Libretro core (dummy = skip; all = every name in cores.env)"
+        description: "Libretro core (dummy = skip; all = all compatible cores)"
         type: choice
         required: true
         default: dummy
@@ -148,12 +158,14 @@ on:
     branches: [master, main]
     paths:
       - Makefile
+      - Makefile.libretro
       - 'ports/shared/mk/**'
       - cores.env
       - 'ports/*/Makefile'
-      - 'ports/*/Makefile.libretro'
       - 'ports/*/port.mk'
       - 'ports/*/Dockerfile'
+      - 'ports/xbox/src/include/**'
+      - 'ports/*/src/libretro_compat.h'
       - .github/workflows/cores.yml
       - .github/workflows/build-cores.yml
 

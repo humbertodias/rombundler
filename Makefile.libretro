@@ -1,0 +1,50 @@
+.DEFAULT_GOAL := build
+
+# Toolchain images can set PORT in the environment. Select Docker with a Make argument.
+ifeq ($(origin PORT),environment)
+PORT :=
+endif
+
+ifeq ($(strip $(PORT)),)
+ROOT := $(CURDIR)
+HOST_OS := $(shell uname -s)
+CORE_BUILD_LOCAL := 1
+CORE_JOBS ?= $$(getconf _NPROCESSORS_ONLN 2>/dev/null || printf 1)
+STATIC ?= 0
+
+ifeq ($(HOST_OS),Darwin)
+override PORT := macos-native
+PORT_MAKE_PLATFORM := osx
+PORT_CORE_SHARED_EXT := dylib
+PORT_CORE_MAKE_FLAGS = NOUNIVERSAL=1
+else ifeq ($(HOST_OS),Linux)
+override PORT := linux-native
+PORT_MAKE_PLATFORM := unix
+PORT_CORE_SHARED_EXT := so
+else
+$(error Native Libretro builds require macOS or Linux)
+endif
+
+ifeq ($(STATIC),1)
+CORE_NATIVE_STATIC := 1
+CORE_EXTENSIONS := a
+PORT_CORE_MAKE_FLAGS += STATIC_LINKING=1 TARGET=$(CORE_SLUG)_libretro.a
+else ifneq ($(STATIC),0)
+$(error STATIC must be 0 or 1)
+endif
+else
+PORT_CONFIG_ROOT := .
+ifeq ($(wildcard ports/$(PORT)/port.mk),)
+$(error No Libretro build configured for $(PORT))
+endif
+include ports/$(PORT)/port.mk ports/shared/mk/port.mk
+ifeq ($(strip $(PORT_MAKE_PLATFORM)),)
+$(error No Libretro build configured for $(PORT))
+endif
+ifneq ($(origin STATIC),undefined)
+$(error STATIC is for local builds. Omit PORT to use the host toolchain)
+endif
+VARIANT ?= $(PORT_DEFAULT_VARIANT)
+endif
+
+include ports/shared/mk/libretro.mk
