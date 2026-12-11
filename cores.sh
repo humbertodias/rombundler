@@ -153,7 +153,7 @@ core_assemble_cmd() {
 		fi
 		if [[ "${PORT}" == "ps2" ]]; then
 			# Link FCEUmm's software path. The frontend owns GSKit presentation.
-			cmd+=" PLATFORM_DEFINES='-DPS2 -D_EE -G0'"
+			cmd+=" PLATFORM_DEFINES='-D_EE -G0 -DFRONTEND_SUPPORTS_RGB888'"
 		fi
 		if [[ "${cmd}" != *" -j"* ]]; then
 			cmd+=' -j$(nproc)'
@@ -167,7 +167,7 @@ core_assemble_cmd() {
 	elif [[ "${cmd}" == cmake\ * ]]; then
 		if [[ "${PORT}" == "ps2" ]]; then
 			# Link FCEUmm's software path. The frontend owns GSKit presentation.
-			cmd+=" PLATFORM_DEFINES='-DPS2 -D_EE -G0'"
+			cmd+=" PLATFORM_DEFINES='-D_EE -G0 -DFRONTEND_SUPPORTS_RGB888'"
 		fi
 		if [[ "${cmd}" != *" -j"* ]]; then
 			cmd+=' -j$(nproc)'
