@@ -1,0 +1,11 @@
+if (NOT ROMBUNDLER_PORT AND NOT (CMAKE_SYSTEM_NAME STREQUAL "tvOS"))
+  return ()
+endif ()
+
+set (ROMBUNDLER_PORT_OS "tvOS")
+if (CMAKE_OSX_SYSROOT MATCHES "[Ss]imulator")
+  set (ROMBUNDLER_ARCH "simulator-arm64")
+else ()
+  set (ROMBUNDLER_ARCH "arm64")
+endif ()
+set (ROMBUNDLER_PLATFORM_FILE "${CMAKE_SOURCE_DIR}/cmake/platforms/AppleMobile.cmake")
