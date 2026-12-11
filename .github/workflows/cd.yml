@@ -16,6 +16,7 @@ on:
           - windows
           - macos
           - switch
+          - ps3
           - vita
           - ps4
           - ps5
@@ -164,6 +165,9 @@ jobs:
           ROOT="$PWD"
           source ./cores.sh
           if [[ "$EVENT_NAME" == "release" ]]; then
+            CORE_INPUT=dummy
+          fi
+          if [[ "$PLATFORM" == ps3 && "$CORE_INPUT" == all ]]; then
             CORE_INPUT=dummy
           fi
           cores="$(core_matrix "$CORE_INPUT")"
