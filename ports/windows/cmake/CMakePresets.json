@@ -8,7 +8,7 @@
       "name": "windows",
       "inherits": "base",
       "displayName": "Windows x86_64 (MinGW-w64)",
-      "binaryDir": "${sourceDir}/build-windows",
+      "binaryDir": "${sourceDir}/build/windows",
       "toolchainFile": "${sourceDir}/ports/windows/cmake/mingw-w64-x86_64.cmake"
     }
   ],

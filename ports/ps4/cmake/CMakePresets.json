@@ -9,7 +9,7 @@
       "inherits": "base",
       "generator": "Unix Makefiles",
       "displayName": "PlayStation 4 (OpenOrbis homebrew)",
-      "binaryDir": "${sourceDir}/build-ps4",
+      "binaryDir": "${sourceDir}/build/ps4",
       "toolchainFile": "${sourceDir}/ports/ps4/cmake/ps4dev.cmake"
     }
   ],

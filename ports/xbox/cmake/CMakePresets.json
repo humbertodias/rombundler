@@ -8,7 +8,7 @@
       "name": "xbox",
       "inherits": "base",
       "displayName": "Xbox (nxdk)",
-      "binaryDir": "${sourceDir}/build-xbox",
+      "binaryDir": "${sourceDir}/build/xbox",
       "toolchainFile": "${sourceDir}/ports/xbox/cmake/nxdk.cmake"
     }
   ],

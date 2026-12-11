@@ -8,7 +8,7 @@
       "name": "vita",
       "inherits": "base",
       "displayName": "PlayStation Vita (vitasdk)",
-      "binaryDir": "${sourceDir}/build-vita",
+      "binaryDir": "${sourceDir}/build/vita",
       "toolchainFile": "${sourceDir}/ports/vita/cmake/vitasdk.cmake"
     }
   ],

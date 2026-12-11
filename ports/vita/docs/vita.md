@@ -12,7 +12,7 @@ Desktop (Linux, Windows, macOS): [desktop.md](../../shared/docs/desktop.md). Nin
 
 ```shell
 docker build --no-cache -t rombundler-vita -f ports/vita/Dockerfile ports/
-rm -rf build-vita
+rm -rf build/vita
 make build PORT=vita
 ```
 

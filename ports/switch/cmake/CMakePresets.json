@@ -8,7 +8,7 @@
       "name": "switch",
       "inherits": "base",
       "displayName": "Nintendo Switch (devkitA64 / libnx)",
-      "binaryDir": "${sourceDir}/build-switch",
+      "binaryDir": "${sourceDir}/build/switch",
       "toolchainFile": "${sourceDir}/ports/switch/cmake/devkita64-libnx.cmake"
     }
   ],

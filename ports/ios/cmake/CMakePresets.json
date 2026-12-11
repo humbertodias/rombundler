@@ -8,14 +8,14 @@
       "name": "ios",
       "inherits": "base",
       "displayName": "iOS device (ARM64)",
-      "binaryDir": "${sourceDir}/build-ios",
+      "binaryDir": "${sourceDir}/build/ios",
       "toolchainFile": "${sourceDir}/ports/ios/cmake/osxcross-ios.cmake"
     },
     {
       "name": "ios-simulator",
       "inherits": "base",
       "displayName": "iOS Simulator (ARM64)",
-      "binaryDir": "${sourceDir}/build-ios-simulator",
+      "binaryDir": "${sourceDir}/build/ios-simulator",
       "toolchainFile": "${sourceDir}/ports/ios/cmake/osxcross-ios-simulator.cmake"
     }
   ],

@@ -8,7 +8,7 @@
       "name": "zeebo",
       "inherits": "base",
       "displayName": "Zeebo (BREW)",
-      "binaryDir": "${sourceDir}/build-zeebo",
+      "binaryDir": "${sourceDir}/build/zeebo",
       "toolchainFile": "${sourceDir}/ports/zeebo/cmake/zeebo.cmake"
     }
   ],

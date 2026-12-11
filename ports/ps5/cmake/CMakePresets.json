@@ -8,7 +8,7 @@
       "name": "ps5",
       "inherits": "base",
       "displayName": "PlayStation 5 (Prospero native homebrew)",
-      "binaryDir": "${sourceDir}/build-ps5",
+      "binaryDir": "${sourceDir}/build/ps5",
       "toolchainFile": "${sourceDir}/ports/ps5/cmake/ps5dev.cmake"
     }
   ],

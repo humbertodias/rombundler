@@ -10,7 +10,7 @@ $(error Unsupported variant "$(VARIANT)" for $(PORT))
 endif
 endif
 PORT_VARIANT := $(patsubst $(VARIANT):%,%,$(VALID_VARIANT))
-BUILD_TARGET := $(PORT)$(if $(PORT_VARIANT),-$(PORT_VARIANT))
+BUILD_DIR := build/$(PORT)$(if $(PORT_VARIANT),-$(PORT_VARIANT))
 VERSION ?= $(shell git -C "$(ROOT)" describe --tags --exact-match HEAD 2>/dev/null || git -C "$(ROOT)" describe --tags --always --dirty 2>/dev/null || echo devel)
 VERSION_LABEL := $(patsubst v%,%,$(VERSION))
 
@@ -20,8 +20,8 @@ CMAKE_BUILD := --build --preset $(PORT_PRESET)$(if $(PORT_VARIANT),-$(PORT_VARIA
 else
 VARIANT_TOOLCHAIN := $(if $(PORT_VARIANT),$(wildcard cmake/$(PORT_VARIANT).toolchain.cmake))
 CMAKE_TOOLCHAIN := $(if $(VARIANT_TOOLCHAIN),ports/$(PORT)/$(VARIANT_TOOLCHAIN),$(PORT_TOOLCHAIN))
-CMAKE_CONFIGURE := -S /src -B /src/build-$(BUILD_TARGET) -G "$(PORT_GENERATOR)" -DCMAKE_BUILD_TYPE=Release -DROMBUNDLER_PORT=$(PORT) $(if $(CMAKE_TOOLCHAIN),-DCMAKE_TOOLCHAIN_FILE="/src/$(CMAKE_TOOLCHAIN)")
-CMAKE_BUILD := --build /src/build-$(BUILD_TARGET)
+CMAKE_CONFIGURE := -S /src -B /src/$(BUILD_DIR) -G "$(PORT_GENERATOR)" -DCMAKE_BUILD_TYPE=Release -DROMBUNDLER_PORT=$(PORT) $(if $(CMAKE_TOOLCHAIN),-DCMAKE_TOOLCHAIN_FILE="/src/$(CMAKE_TOOLCHAIN)")
+CMAKE_BUILD := --build /src/$(BUILD_DIR)
 endif
 
 export CORE CORE_LIB ROM ROMBUNDLER_CORE_NAME PORT_ROM_VAR PORT_CORE_PACKAGE_VAR MAKE_FLAGS
@@ -81,7 +81,7 @@ build: prepare-image
 	  rom_path="/rom/$$(basename "$$rom")"; set -- "$$@" -v "$$rom:$$rom_path:ro"; \
 	fi; \
 	fresh=; \
-	for system in "$(ROOT)/build-$(BUILD_TARGET)/CMakeFiles/"*/CMakeSystem.cmake; do \
+	for system in "$(ROOT)/$(BUILD_DIR)/CMakeFiles/"*/CMakeSystem.cmake; do \
 	  [ -f "$$system" ] || continue; \
 	  toolchain=$$(sed -n 's|^include("/src/\(.*\)")$$|\1|p' "$$system"); \
 	  if [ -n "$$toolchain" ] && [ ! -f "$(ROOT)/$$toolchain" ]; then fresh=--fresh; break; fi; \

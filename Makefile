@@ -16,10 +16,7 @@ help:
 	  'make libretro PORT=<port> CORE=<name>' 'make clean' 'Ports: $(PORTS)'
 
 clean:
-	@set -e; for dir in ./build-* ./dist; do \
-	  [ -d "$$dir" ] || continue; \
-	  $(RM) -r -- "$$dir"; \
-	done
+	@$(RM) -r -- ./build ./dist
 
 build image shell sdk loader side-module $(PORTS):
 	@test -f "$(PORT_DIR)/Makefile" || { echo 'Unknown port: $(BUILD_PORT)' >&2; exit 1; }

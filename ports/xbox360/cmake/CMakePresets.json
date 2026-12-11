@@ -8,7 +8,7 @@
       "name": "xbox360",
       "inherits": "base",
       "displayName": "Xbox 360 (libXenon)",
-      "binaryDir": "${sourceDir}/build-xbox360",
+      "binaryDir": "${sourceDir}/build/xbox360",
       "toolchainFile": "${sourceDir}/ports/xbox360/cmake/libxenon.cmake"
     }
   ],

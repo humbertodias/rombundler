@@ -8,7 +8,7 @@
       "name": "wasm",
       "inherits": "base",
       "displayName": "WebAssembly (Emscripten)",
-      "binaryDir": "${sourceDir}/build-wasm",
+      "binaryDir": "${sourceDir}/build/wasm",
       "toolchainFile": "${sourceDir}/ports/wasm/cmake/emscripten.cmake"
     }
   ],

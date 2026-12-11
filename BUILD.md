@@ -28,7 +28,7 @@ Each command runs CMake inside the corresponding toolchain image. The existing C
 
 Make refreshes a CMake cache that still points to a toolchain in the old layout. With direct CMake, run `cmake --fresh --preset <name>` once for an existing build directory.
 
-Run `make clean` from the repository root to remove the `build-*/` directories and `dist/`. Compiled Libretro cores stay in `cores/`.
+Make and the CMake presets put build files in `build/<port>/`, with a suffix for variants such as `build/tvos-simulator/`. Run `make clean` from the repository root to remove `build/` and `dist/`. Compiled Libretro cores stay in `cores/`.
 
 ### Toolchain shell
 
