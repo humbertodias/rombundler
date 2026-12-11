@@ -1,6 +1,6 @@
 # Building ROMBundler
 
-The Make targets build in per-port Docker images and require GNU Make and [Docker](https://www.docker.com/get-started/). Use the [local CMake presets](#local-cmake) to build without Docker. CI planning also uses Python 3. Dependency tags are in `versions.env`.
+The Make targets use per-port Docker images by default and require GNU Make. See [local builds](#local-cmake) for the `NATIVE=1` option and direct CMake commands. CI planning also uses Python 3. Dependency tags are in `versions.env`.
 
 ## Dependencies
 
@@ -95,6 +95,15 @@ CI checks the manual dropdowns against the port metadata and `cores.env`. The Co
 
 Build without Docker from the repository root using a C/C++ toolchain, Ninja, and CMake 3.25 or later. The project uses preset schema version 6. [CMake preset versions](https://cmake.org/cmake/help/latest/manual/cmake-presets.7.html#versions)
 
+`NATIVE=1` runs the Make frontend build with the local toolchain. It keeps a separate CMake build directory, such as `build/macos-native/`, and stages the package in `dist/`.
+
+```shell
+make build PORT=macos NATIVE=1
+make build PORT=linux NATIVE=1
+```
+
+For a target that links a static Libretro core, compile the core separately and pass its archive as `CORE_LIB`. You can pass extra CMake configuration arguments as `CMAKE_ARGS`.
+
 ### Desktop
 
 On macOS with Clang, use the host preset for the architecture of your Mac.
@@ -113,7 +122,7 @@ cmake --build --preset linux
 
 CMake downloads GLFW and OpenAL. The build stages the executable and `config.ini` under `dist/`. Run the executable from that folder. [Desktop guide](ports/shared/docs/desktop.md)
 
-If OpenAL picks up an incompatible copy of `fmt` from Homebrew, reconfigure with `cmake --fresh --preset macos -DCMAKE_IGNORE_PREFIX_PATH=/opt/homebrew` and run the build command again.
+The native macOS Make build uses CoreAudio and disables the optional PortAudio backend to avoid a conflict with Homebrew's `fmt` headers. If you hit that conflict with direct CMake, reconfigure with `cmake --preset macos -DALSOFT_BACKEND_PORTAUDIO=OFF` and run the build again.
 
 ### ZeebX on desktop
 
