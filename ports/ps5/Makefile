@@ -5,7 +5,7 @@ PORT_POST_BUILD := verify-package
 PORT_ARTIFACT_PATH := dist/ROMBundler-PS5-*.zip
 
 include port.mk
-include ../../mk/port.mk ../../mk/frontend.mk
+include ../shared/mk/port.mk ../shared/mk/frontend.mk
 
 BUNDLE_CORE ?= dummy
 export BUNDLE_CORE

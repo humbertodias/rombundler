@@ -1,7 +1,7 @@
 {
   "version": 6,
   "include": [
-    "../../../cmake/BasePresets.json"
+    "../../shared/cmake/BasePresets.json"
   ],
   "configurePresets": [
     {

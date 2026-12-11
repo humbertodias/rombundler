@@ -29,7 +29,7 @@ metadata:
 	done
 
 port-matrix ci-plan cd-plan cores-plan:
-	@$(PYTHON) mk/registry.py $@
+	@$(PYTHON) ports/shared/mk/registry.py $@
 
 check-dropdowns:
-	@$(PYTHON) -B mk/check_dropdowns.py
+	@$(PYTHON) -B ports/shared/mk/check_dropdowns.py

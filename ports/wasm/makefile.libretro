@@ -10,4 +10,4 @@ CORE_DOCKER_ENV := -e 'EMCC_CFLAGS=$(EMCC_CFLAGS) -fPIC'
 CORE_CARGO_ENV := -e RUSTC_BOOTSTRAP=1 -e 'CARGO_TARGET_WASM32_UNKNOWN_EMSCRIPTEN_RUSTFLAGS=-C link-self-contained=no -C panic=abort -C relocation-model=pic $(RUSTFLAGS)'
 
 include port.mk
-include ../../mk/port.mk ../../mk/libretro.mk
+include ../shared/mk/port.mk ../shared/mk/libretro.mk

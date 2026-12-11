@@ -13,15 +13,15 @@ FetchContent_Declare (sdl3 GIT_REPOSITORY https://github.com/libsdl-org/SDL.git 
 FetchContent_MakeAvailable (sdl3)
 
 add_library (rombundler SHARED ${ROMBUNDLER_SOURCES}
-  "${_platform}/platform.c" "${CMAKE_SOURCE_DIR}/src/platforms/sdl/media.c"
+  "${_platform}/platform.c" "${ROMBUNDLER_SHARED_DIR}/src/sdl/media.c"
 )
 if (ROMBUNDLER_CORE_LIBRARY)
-  target_sources (rombundler PRIVATE "${CMAKE_SOURCE_DIR}/src/platforms/static/libretro_compat.c")
+  target_sources (rombundler PRIVATE "${ROMBUNDLER_SHARED_DIR}/src/static/libretro_compat.c")
 else ()
   target_sources (rombundler PRIVATE "${CMAKE_SOURCE_DIR}/src/dummy_core.c")
 endif ()
 target_include_directories (rombundler PRIVATE
-  "${CMAKE_SOURCE_DIR}/src" "${CMAKE_SOURCE_DIR}/include" "${CMAKE_SOURCE_DIR}/src/platforms/static"
+  "${CMAKE_SOURCE_DIR}/src" "${CMAKE_SOURCE_DIR}/include" "${ROMBUNDLER_SHARED_DIR}/src/static"
 )
 set_target_properties (rombundler PROPERTIES OUTPUT_NAME main)
 target_compile_definitions (rombundler PRIVATE ROMBUNDLER_ANDROID=1 ROMBUNDLER_SOFTWARE_VIDEO=1)
@@ -30,7 +30,7 @@ target_link_libraries (rombundler PRIVATE ${ROMBUNDLER_CORE_LIBRARY} SDL3::SDL3 
 
 set (_rom "${ROMBUNDLER_ANDROID_ROM}")
 if (NOT _rom AND NOT ROMBUNDLER_CORE_LIBRARY)
-  set (_rom "${CMAKE_SOURCE_DIR}/assets/dummy.bin")
+  set (_rom "${ROMBUNDLER_SHARED_DIR}/assets/dummy.bin")
 endif ()
 set (_apk_work "${CMAKE_CURRENT_BINARY_DIR}/apk")
 set (_assets "${_apk_work}/app/src/main/assets")

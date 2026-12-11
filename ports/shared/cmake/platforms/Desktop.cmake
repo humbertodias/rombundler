@@ -1,15 +1,15 @@
 # GLFW + OpenAL ports (Linux, Windows, macOS).
 
-include ("${CMAKE_SOURCE_DIR}/cmake/FetchDeps.cmake")
+include ("${ROMBUNDLER_SHARED_DIR}/cmake/FetchDeps.cmake")
 
 set (ROMBUNDLER_PLATFORM_SOURCES
-  "${CMAKE_SOURCE_DIR}/src/platforms/desktop/glad.c"
-  "${CMAKE_SOURCE_DIR}/src/platforms/desktop/platform.c"
-  "${CMAKE_SOURCE_DIR}/src/platforms/desktop/audio.c"
-  "${CMAKE_SOURCE_DIR}/src/platforms/desktop/input.c"
+  "${ROMBUNDLER_SHARED_DIR}/src/desktop/glad.c"
+  "${ROMBUNDLER_SHARED_DIR}/src/desktop/platform.c"
+  "${ROMBUNDLER_SHARED_DIR}/src/desktop/audio.c"
+  "${ROMBUNDLER_SHARED_DIR}/src/desktop/input.c"
 )
 set (ROMBUNDLER_PLATFORM_INCLUDES
-  "${CMAKE_SOURCE_DIR}/src/platforms/desktop"
+  "${ROMBUNDLER_SHARED_DIR}/src/desktop"
 )
 rombundler_add_frontend ()
 
@@ -73,6 +73,6 @@ endif ()
 
 rombundler_package_dist (FILES
   "$<TARGET_FILE:rombundler>"
-  "${CMAKE_SOURCE_DIR}/src/platforms/desktop/config.ini"
-  "${CMAKE_SOURCE_DIR}/doc/desktop.md"
+  "${ROMBUNDLER_SHARED_DIR}/assets/desktop/config.ini"
+  "${ROMBUNDLER_SHARED_DIR}/docs/desktop.md"
 )

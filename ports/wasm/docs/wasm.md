@@ -5,7 +5,7 @@ Two WASM builds:
 - **Loader** (`make loader PORT=wasm`): the [GitHub Pages](https://humbertodias.github.io/rombundler/) app. It links no core and bakes no ROM. Drop a side-module `.wasm` and a game on the page (or use the sample button). The core must be built with this same Emscripten (`make side-module PORT=wasm SIDE_MODULE=core.a`). A RetroArch `.wasm`, or a desktop `.so`, will not load.
 - **Static** (`make build PORT=wasm`, optional `CORE` and `ROM`): one module with the core linked in. `core=` does not `dlopen`.
 
-Desktop (Linux, Windows, macOS): [desktop.md](../../../doc/desktop.md). Nintendo Switch: [switch.md](../../switch/docs/switch.md). PlayStation Vita: [vita.md](../../vita/docs/vita.md).
+Desktop (Linux, Windows, macOS): [desktop.md](../../shared/docs/desktop.md). Nintendo Switch: [switch.md](../../switch/docs/switch.md). PlayStation Vita: [vita.md](../../vita/docs/vita.md).
 
 ## Loader page
 

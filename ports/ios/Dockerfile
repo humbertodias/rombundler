@@ -1,4 +1,4 @@
-# Adapted from BennuGD64, zlib license. See src/platforms/apple/toolchain.LICENSE.
+# Adapted from BennuGD64, zlib license. See ports/shared/docs/apple/toolchain.LICENSE.
 # osxcross → iOS arm64. Linux host only.
 # Apple’s SDK is not in this repo: the image sparse-checkouts an iPhoneOS.sdk
 # (Xcode license: https://www.apple.com/legal/sla/docs/xcode.pdf).
@@ -85,7 +85,7 @@ RUN arch="$(uname -m)" \
     && ln -sfn /opt/cmake-${CMAKE_VERSION}-linux-${carch}/bin/* /usr/local/bin/ \
     && cmake --version
 
-COPY shared/apple/fetch-iphoneos-sdk.sh shared/apple/apple-sdk-to-simulator.py /tmp/
+COPY shared/scripts/apple/fetch-iphoneos-sdk.sh shared/scripts/apple/apple-sdk-to-simulator.py /tmp/
 RUN chmod +x /tmp/fetch-iphoneos-sdk.sh \
     && IPHONEOS_SDK_NAME="${IPHONEOS_SDK_NAME}" \
        IPHONEOS_SDK_REPO="${IPHONEOS_SDK_REPO}" \

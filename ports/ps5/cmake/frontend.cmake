@@ -15,13 +15,13 @@ set (ROMBUNDLER_PLATFORM_SOURCES
   "${_platform}/platform.c"
   "${_platform}/diagnostics.c"
   "${_platform}/input.c"
-  "${CMAKE_SOURCE_DIR}/src/platforms/playstation/audio.c"
+  "${ROMBUNDLER_SHARED_DIR}/src/playstation/audio.c"
   "${_platform}/video.c"
 )
-set (ROMBUNDLER_PLATFORM_INCLUDES "${CMAKE_SOURCE_DIR}/src/platforms/static" "${_platform}")
+set (ROMBUNDLER_PLATFORM_INCLUDES "${ROMBUNDLER_SHARED_DIR}/src/static" "${_platform}")
 if (ROMBUNDLER_CORE_LIBRARY)
   list (APPEND ROMBUNDLER_PLATFORM_SOURCES
-    "${CMAKE_SOURCE_DIR}/src/platforms/static/libretro_compat.c"
+    "${ROMBUNDLER_SHARED_DIR}/src/static/libretro_compat.c"
     "${_platform}/native_compat.c"
   )
 else ()
@@ -80,7 +80,7 @@ set_target_properties (rombundler PROPERTIES
 
 set (_rom "${ROMBUNDLER_PS5_ROM}")
 if (NOT _rom AND NOT ROMBUNDLER_CORE_LIBRARY)
-  set (_rom "${CMAKE_SOURCE_DIR}/assets/dummy.bin")
+  set (_rom "${ROMBUNDLER_SHARED_DIR}/assets/dummy.bin")
 endif ()
 set (_rom_command)
 if (_rom)
@@ -141,7 +141,7 @@ add_custom_command (
   COMMAND chmod 755 "${_title}/eboot.bin"
   COMMAND "${CMAKE_COMMAND}" -E copy "${PS5_NATIVE_TOOLS}/LICENSE" "${_title}/sce_module/libc.prx.LICENSE.txt"
   COMMAND "${CMAKE_COMMAND}" -E copy "${CMAKE_CURRENT_LIST_DIR}/../assets/param.json" "${_title}/sce_sys/param.json"
-  COMMAND "${CMAKE_COMMAND}" -E copy "${CMAKE_SOURCE_DIR}/assets/playstation/icon0.png" "${_title}/sce_sys/icon0.png"
+  COMMAND "${CMAKE_COMMAND}" -E copy "${ROMBUNDLER_SHARED_DIR}/assets/playstation/icon0.png" "${_title}/sce_sys/icon0.png"
   COMMAND "${CMAKE_COMMAND}" -E copy "${CMAKE_CURRENT_BINARY_DIR}/config.ini" "${_title}/data/config.ini"
   ${_rom_command}
   ${_package_commands}
@@ -150,7 +150,7 @@ add_custom_command (
   COMMAND "${CMAKE_COMMAND}" -E make_directory "${STAGE_DIR}"
   COMMAND "${CMAKE_COMMAND}" -E copy "${_zip}" "${STAGE_DIR}/rombundler-ps5-title.zip"
   DEPENDS rombundler "${CMAKE_CURRENT_BINARY_DIR}/config.ini" ${_rom} ${_package_files}
-    "${CMAKE_CURRENT_LIST_DIR}/../assets/param.json" "${CMAKE_SOURCE_DIR}/assets/playstation/icon0.png"
+    "${CMAKE_CURRENT_LIST_DIR}/../assets/param.json" "${ROMBUNDLER_SHARED_DIR}/assets/playstation/icon0.png"
     "${PS5_NATIVE_TOOLS}/ps5-native-tool" "${PS5_NATIVE_TOOLS}/libc.prx" "${PS5_NATIVE_TOOLS}/LICENSE"
   COMMENT "Packaging PS5 native title"
   VERBATIM

@@ -148,7 +148,7 @@ on:
     branches: [master, main]
     paths:
       - Makefile
-      - 'mk/**'
+      - 'ports/shared/mk/**'
       - cores.env
       - 'ports/*/Makefile'
       - 'ports/*/makefile.libretro'

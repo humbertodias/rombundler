@@ -1,13 +1,13 @@
 set (ROMBUNDLER_CORE_LIBRARY "" CACHE FILEPATH "Optional Apple ARM64 static libretro core")
 set (ROMBUNDLER_APPLE_ROM "" CACHE FILEPATH "Optional ROM to package in the app bundle")
-set (_platform "${CMAKE_SOURCE_DIR}/src/platforms/apple")
+set (_platform "${ROMBUNDLER_SHARED_DIR}/src/apple")
 list (REMOVE_ITEM ROMBUNDLER_SOURCES src/video.c)
-set (ROMBUNDLER_PLATFORM_INCLUDES "${CMAKE_SOURCE_DIR}/src/platforms/static")
+set (ROMBUNDLER_PLATFORM_INCLUDES "${ROMBUNDLER_SHARED_DIR}/src/static")
 set (ROMBUNDLER_PLATFORM_SOURCES
-  "${_platform}/platform.c" "${CMAKE_SOURCE_DIR}/src/platforms/sdl/media.c"
+  "${_platform}/platform.c" "${ROMBUNDLER_SHARED_DIR}/src/sdl/media.c"
 )
 if (ROMBUNDLER_CORE_LIBRARY)
-  list (APPEND ROMBUNDLER_PLATFORM_SOURCES "${CMAKE_SOURCE_DIR}/src/platforms/static/libretro_compat.c")
+  list (APPEND ROMBUNDLER_PLATFORM_SOURCES "${ROMBUNDLER_SHARED_DIR}/src/static/libretro_compat.c")
 else ()
   list (APPEND ROMBUNDLER_PLATFORM_SOURCES "${CMAKE_SOURCE_DIR}/src/dummy_core.c")
 endif ()
@@ -44,13 +44,13 @@ else ()
 endif ()
 set_target_properties (rombundler PROPERTIES
   MACOSX_BUNDLE TRUE OUTPUT_NAME ROMBundler
-  MACOSX_BUNDLE_INFO_PLIST "${_platform}/Info.plist.in"
+  MACOSX_BUNDLE_INFO_PLIST "${ROMBUNDLER_SHARED_DIR}/assets/apple/Info.plist.in"
   XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED NO
 )
 
 set (_rom "${ROMBUNDLER_APPLE_ROM}")
 if (NOT _rom AND NOT ROMBUNDLER_CORE_LIBRARY)
-  set (_rom "${CMAKE_SOURCE_DIR}/assets/dummy.bin")
+  set (_rom "${ROMBUNDLER_SHARED_DIR}/assets/dummy.bin")
 endif ()
 set (_resources "${CMAKE_CURRENT_BINARY_DIR}/resources")
 file (MAKE_DIRECTORY "${_resources}")
@@ -64,21 +64,21 @@ if (_rom)
   configure_file ("${_rom}" "${_resources}/${APPLE_ROM_PATH}" COPYONLY)
   list (APPEND _files "${_resources}/${APPLE_ROM_PATH}")
 endif ()
-configure_file ("${_platform}/config.ini.in" "${_resources}/config.ini" @ONLY)
+configure_file ("${ROMBUNDLER_SHARED_DIR}/assets/apple/config.ini.in" "${_resources}/config.ini" @ONLY)
 
 string (TOLOWER "${CMAKE_SYSTEM_NAME}" _doc_platform)
 set (ROMBUNDLER_INSTALL_PLATFORM "${CMAKE_SYSTEM_NAME} ARM64")
 set (ROMBUNDLER_INSTALL_STEPS "Sign ROMBundler.app before installing on a device.")
 set (ROMBUNDLER_INSTALL_DATA "The application stores saves in its private app data directory.")
 set (ROMBUNDLER_INSTALL_LAYOUT "Unsigned .app with a static libretro core.")
-rombundler_package_dist (FILES "${CMAKE_SOURCE_DIR}/ports/${_doc_platform}/docs/${_doc_platform}.md" "${_platform}/toolchain.LICENSE")
+rombundler_package_dist (FILES "${CMAKE_SOURCE_DIR}/ports/${_doc_platform}/docs/${_doc_platform}.md" "${ROMBUNDLER_SHARED_DIR}/docs/apple/toolchain.LICENSE")
 
 add_custom_command (
   OUTPUT "${STAGE_DIR}/ROMBundler.app/Info.plist"
   COMMAND "${CMAKE_COMMAND}" -E rm -rf "${STAGE_DIR}/ROMBundler.app"
   COMMAND "${CMAKE_COMMAND}" -E copy_directory "$<TARGET_BUNDLE_DIR:rombundler>" "${STAGE_DIR}/ROMBundler.app"
   COMMAND "${CMAKE_COMMAND}" -E copy ${_files} "${STAGE_DIR}/ROMBundler.app"
-  DEPENDS rombundler "${_platform}/Info.plist.in" ${_files}
+  DEPENDS rombundler "${ROMBUNDLER_SHARED_DIR}/assets/apple/Info.plist.in" ${_files}
   VERBATIM
 )
 add_custom_target (apple_bundle ALL DEPENDS "${STAGE_DIR}/ROMBundler.app/Info.plist")

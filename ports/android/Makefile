@@ -4,4 +4,4 @@ PORT_LOCAL_DOCKER_PLATFORM := linux/amd64
 
 CI_ARTIFACT := android-arm64
 
-include ../../mk/port.mk ../../mk/frontend.mk
+include ../shared/mk/port.mk ../shared/mk/frontend.mk

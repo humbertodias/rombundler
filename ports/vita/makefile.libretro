@@ -11,4 +11,4 @@ CORE_CARGO_ENV := -e RUSTC_BOOTSTRAP=1 \
   -e 'LIBSQLITE3_FLAGS=-DSQLITE_OMIT_WAL -DSQLITE_MAX_MMAP_SIZE=0 -DSQLITE_OMIT_LOAD_EXTENSION'
 
 include port.mk
-include ../../mk/port.mk ../../mk/libretro.mk
+include ../shared/mk/port.mk ../shared/mk/libretro.mk

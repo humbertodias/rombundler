@@ -24,7 +24,7 @@ function (rombundler_package_dist)
   set (ROMBUNDLER_INSTALL_LAYOUT "${ROMBUNDLER_INSTALL_LAYOUT}")
 
   configure_file (
-    "${CMAKE_SOURCE_DIR}/cmake/INSTALL.md.in"
+    "${ROMBUNDLER_SHARED_DIR}/cmake/INSTALL.md.in"
     "${CMAKE_BINARY_DIR}/INSTALL.md"
     @ONLY
   )

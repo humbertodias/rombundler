@@ -5,4 +5,4 @@ CORE_MAKE_COMPILERS := CC=prospero-clang CXX=prospero-clang++ AR=prospero-ar STA
 CORE_TARGET_SUFFIX := ps5
 
 include port.mk
-include ../../mk/port.mk ../../mk/libretro.mk
+include ../shared/mk/port.mk ../shared/mk/libretro.mk

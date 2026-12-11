@@ -2,12 +2,12 @@ set (ROMBUNDLER_CORE_LIBRARY "" CACHE FILEPATH "Optional DREAMCAST static libret
 set (ROMBUNDLER_DREAMCAST_ROM "" CACHE FILEPATH "Optional ROM to package with the DREAMCAST application")
 set (_platform "${CMAKE_CURRENT_LIST_DIR}/../src")
 list (REMOVE_ITEM ROMBUNDLER_SOURCES src/video.c)
-set (ROMBUNDLER_PLATFORM_INCLUDES "${CMAKE_SOURCE_DIR}/src/platforms/static")
+set (ROMBUNDLER_PLATFORM_INCLUDES "${ROMBUNDLER_SHARED_DIR}/src/static")
 set (ROMBUNDLER_PLATFORM_SOURCES
-  "${_platform}/platform.c" "${CMAKE_SOURCE_DIR}/src/platforms/sdl/media.c"
+  "${_platform}/platform.c" "${ROMBUNDLER_SHARED_DIR}/src/sdl/media.c"
 )
 if (ROMBUNDLER_CORE_LIBRARY)
-  list (APPEND ROMBUNDLER_PLATFORM_SOURCES "${CMAKE_SOURCE_DIR}/src/platforms/static/libretro_compat.c")
+  list (APPEND ROMBUNDLER_PLATFORM_SOURCES "${ROMBUNDLER_SHARED_DIR}/src/static/libretro_compat.c")
 else ()
   list (APPEND ROMBUNDLER_PLATFORM_SOURCES "${CMAKE_SOURCE_DIR}/src/dummy_core.c")
 endif ()
@@ -30,7 +30,7 @@ set_target_properties (rombundler PROPERTIES SUFFIX ".elf" POSITION_INDEPENDENT_
 
 set (_rom "${ROMBUNDLER_DREAMCAST_ROM}")
 if (NOT _rom AND NOT ROMBUNDLER_CORE_LIBRARY)
-  set (_rom "${CMAKE_SOURCE_DIR}/assets/dummy.bin")
+  set (_rom "${ROMBUNDLER_SHARED_DIR}/assets/dummy.bin")
 endif ()
 set (_app "${CMAKE_CURRENT_BINARY_DIR}/package")
 set (_rom_command)

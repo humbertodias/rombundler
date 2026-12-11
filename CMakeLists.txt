@@ -6,8 +6,9 @@ set (CMAKE_C_STANDARD 11)
 set (CMAKE_POSITION_INDEPENDENT_CODE ON)
 set (ROMBUNDLER_VERSION "devel" CACHE STRING "Bundle version string")
 set (ROMBUNDLER_CORE_NAME "dummy" CACHE STRING "Core label in dist folder names")
+set (ROMBUNDLER_SHARED_DIR "${CMAKE_CURRENT_SOURCE_DIR}/ports/shared")
 
-include ("${CMAKE_SOURCE_DIR}/cmake/Package.cmake")
+include ("${ROMBUNDLER_SHARED_DIR}/cmake/Package.cmake")
 
 if (ROMBUNDLER_PORT)
   if (NOT ROMBUNDLER_PORT MATCHES "^[a-z][a-z0-9]*$" OR

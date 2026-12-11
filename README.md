@@ -12,7 +12,7 @@ Based on [nanoarch](https://github.com/heuripedes/nanoarch). Configured with `co
 
 ## Usage
 
-- [Desktop](doc/desktop.md) (Linux, Windows, macOS)
+- [Desktop](ports/shared/docs/desktop.md) (Linux, Windows, macOS)
 - [Android](ports/android/docs/android.md)
 - [Nintendo Switch](ports/switch/docs/switch.md)
 - [PlayStation Portable](ports/psp/docs/psp.md)

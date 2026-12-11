@@ -8,14 +8,14 @@ set (ROMBUNDLER_PLATFORM_SOURCES
   "${_platform}/platform.c"
   "${_platform}/input.c"
   "${_platform}/video.c"
-  "${CMAKE_SOURCE_DIR}/src/platforms/playstation/audio.c"
+  "${ROMBUNDLER_SHARED_DIR}/src/playstation/audio.c"
 )
 if (ROMBUNDLER_CORE_LIBRARY)
-  list (APPEND ROMBUNDLER_PLATFORM_SOURCES "${CMAKE_SOURCE_DIR}/src/platforms/static/libretro_compat.c")
+  list (APPEND ROMBUNDLER_PLATFORM_SOURCES "${ROMBUNDLER_SHARED_DIR}/src/static/libretro_compat.c")
 else ()
   list (APPEND ROMBUNDLER_PLATFORM_SOURCES "${CMAKE_SOURCE_DIR}/src/dummy_core.c")
 endif ()
-set (ROMBUNDLER_PLATFORM_INCLUDES "${CMAKE_SOURCE_DIR}/src/platforms/static")
+set (ROMBUNDLER_PLATFORM_INCLUDES "${ROMBUNDLER_SHARED_DIR}/src/static")
 rombundler_add_frontend ()
 target_compile_definitions (rombundler PRIVATE ROMBUNDLER_PS4=1 ROMBUNDLER_SOFTWARE_VIDEO=1)
 set_target_properties (rombundler PROPERTIES SUFFIX ".elf" LINK_DEPENDS "${OO_PS4_TOOLCHAIN}/link.x")
@@ -29,7 +29,7 @@ target_link_libraries (rombundler PRIVATE
 
 set (_rom "${ROMBUNDLER_PS4_ROM}")
 if (NOT _rom AND NOT ROMBUNDLER_CORE_LIBRARY)
-  set (_rom "${CMAKE_SOURCE_DIR}/assets/dummy.bin")
+  set (_rom "${ROMBUNDLER_SHARED_DIR}/assets/dummy.bin")
 endif ()
 set (_rom_name "")
 if (_rom)
@@ -58,7 +58,7 @@ if (ROMBUNDLER_PS4_CORE_PACKAGE)
   endif ()
 endif ()
 
-set (_icon "${CMAKE_SOURCE_DIR}/assets/playstation/icon0.png")
+set (_icon "${ROMBUNDLER_SHARED_DIR}/assets/playstation/icon0.png")
 set (ROMBUNDLER_INSTALL_PLATFORM "PlayStation 4")
 set (ROMBUNDLER_INSTALL_STEPS "Install the ROMBundler PKG. See ps4.md for package details.")
 set (ROMBUNDLER_INSTALL_DATA "The title reads /app0/data/config.ini and saves SRAM in /data/rombundler/save.srm.")

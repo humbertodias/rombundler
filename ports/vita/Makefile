@@ -1,4 +1,4 @@
 PORT_PRESET := vita
 
 include port.mk
-include ../../mk/port.mk ../../mk/frontend.mk
+include ../shared/mk/port.mk ../shared/mk/frontend.mk

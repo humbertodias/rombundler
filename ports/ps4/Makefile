@@ -3,7 +3,7 @@ PORT_ROM_VAR := ROMBUNDLER_PS4_ROM
 PORT_POST_BUILD := verify-package
 
 include port.mk
-include ../../mk/port.mk ../../mk/frontend.mk
+include ../shared/mk/port.mk ../shared/mk/frontend.mk
 
 BUNDLE_CORE ?= dummy
 export BUNDLE_CORE

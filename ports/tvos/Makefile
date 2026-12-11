@@ -5,4 +5,4 @@ PORT_VARIANT_ALIASES := device: simulator:simulator
 
 CI_ROWS := tvos-arm64|ubuntu-24.04||180|linux/amd64 tvos-simulator-arm64|ubuntu-24.04|simulator|180|linux/amd64
 
-include ../../mk/port.mk ../../mk/frontend.mk
+include ../shared/mk/port.mk ../shared/mk/frontend.mk

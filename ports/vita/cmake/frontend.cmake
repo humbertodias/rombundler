@@ -20,15 +20,15 @@ set (ROMBUNDLER_PLATFORM_SOURCES
 set (ROMBUNDLER_PLATFORM_LIBS)
 if (ROMBUNDLER_CORE_LIBRARY)
   list (APPEND ROMBUNDLER_PLATFORM_LIBS "${ROMBUNDLER_CORE_LIBRARY}")
-  list (APPEND ROMBUNDLER_PLATFORM_SOURCES "${CMAKE_SOURCE_DIR}/src/platforms/static/libretro_compat.c")
+  list (APPEND ROMBUNDLER_PLATFORM_SOURCES "${ROMBUNDLER_SHARED_DIR}/src/static/libretro_compat.c")
 else ()
   list (APPEND ROMBUNDLER_PLATFORM_SOURCES "${CMAKE_SOURCE_DIR}/src/dummy_core.c")
   set (ROMBUNDLER_PLATFORM_DEFINES ROMBUNDLER_DUMMY_CORE)
 endif ()
 set (ROMBUNDLER_PLATFORM_INCLUDES
   "${CMAKE_CURRENT_LIST_DIR}/../src"
-  "${CMAKE_SOURCE_DIR}/src/platforms/static"
-  "${CMAKE_SOURCE_DIR}/src/platforms/gles"
+  "${ROMBUNDLER_SHARED_DIR}/src/static"
+  "${ROMBUNDLER_SHARED_DIR}/src/gles"
 )
 list (APPEND ROMBUNDLER_PLATFORM_DEFINES VITA)
 rombundler_add_frontend ()
@@ -115,7 +115,7 @@ vita_create_vpk (rombundler.vpk ${VITA_TITLEID} eboot.bin
 )
 
 configure_file (
-  "${CMAKE_SOURCE_DIR}/cmake/INSTALL.md.in"
+  "${ROMBUNDLER_SHARED_DIR}/cmake/INSTALL.md.in"
   "${CMAKE_BINARY_DIR}/INSTALL.md"
   @ONLY
 )

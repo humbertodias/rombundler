@@ -52,6 +52,8 @@ Use a lowercase ID made of letters and digits. Put the port's files in the follo
 - `ports/<id>/docs/` contains port documentation and licenses that can be shipped with the bundle.
 - `.devcontainer/<id>/devcontainer.json` exposes the toolchain in the editor's configuration picker.
 
+Use `ports/shared/` for files used by multiple ports. It holds common Make and CMake rules in `mk/` and `cmake/`, shared platform sources in `src/`, and reusable assets, scripts, and documentation in `assets/`, `scripts/`, and `docs/`.
+
 For example, save this as `ports/example/Makefile`:
 
 ```make
@@ -60,12 +62,12 @@ PORT_ROM_VAR := ROMBUNDLER_EXAMPLE_ROM
 PORT_LOCAL_DOCKER_PLATFORM := linux/amd64
 CI_ARTIFACT := example-powerpc
 
-include ../../mk/port.mk ../../mk/frontend.mk
+include ../shared/mk/port.mk ../shared/mk/frontend.mk
 ```
 
 A single CI target needs only `CI_ARTIFACT`. The defaults are `ubuntu-24.04`, 90 minutes and `linux/amd64`. Set `CI_RUNNER`, `CI_TIMEOUT` or `CI_DOCKER_PLATFORM` to override them. Use `CI_ROWS` for multiple targets. Each row contains artifact, runner, variant, timeout and Docker platform, separated by `|`. Separate rows with spaces.
 
-A libretro port adds `makefile.libretro` and `port.mk` in the same directory. Put shared image settings, core compatibility and CI targets in `port.mk`. Include it before the shared rules in both entry Makefiles. The frontend uses `include ../../mk/port.mk ../../mk/frontend.mk`, and libretro uses `include ../../mk/port.mk ../../mk/libretro.mk`. Set `PORT_MAKE_PLATFORM` and any `PORT_CORE_MAKE_FLAGS` in `makefile.libretro`. An empty `PORT_ALLOWED_CORES` in `port.mk` enables the full catalog. The shared rules get the platform ID from the directory name.
+A libretro port adds `makefile.libretro` and `port.mk` in the same directory. Put shared image settings, core compatibility and CI targets in `port.mk`. Include it before the shared rules in both entry Makefiles. The frontend uses `include ../shared/mk/port.mk ../shared/mk/frontend.mk`, and libretro uses `include ../shared/mk/port.mk ../shared/mk/libretro.mk`. Set `PORT_MAKE_PLATFORM` and any `PORT_CORE_MAKE_FLAGS` in `makefile.libretro`. An empty `PORT_ALLOWED_CORES` in `port.mk` enables the full catalog. The shared rules get the platform ID from the directory name.
 
 For a new port that requires explicit CMake selection, put this guard at the top of `cmake/platform.cmake`:
 
@@ -121,4 +123,4 @@ CI: [`.github/workflows/cores.yml`](.github/workflows/cores.yml) — manual runs
 
 Manual [CI](.github/workflows/ci.yml) and [CD](.github/workflows/cd.yml) runs offer a platform dropdown. CI defaults to `all`. CD defaults to `ps5` with the HAMOOPI core. Choose `switch`, `ps4`, or `ps5` when building HAMOOPI. Push, pull request, and release builds continue to target all platforms with the demo core. The CD job for WASM side modules runs for `wasm`, `all`, and releases.
 
-Per-port notes: [doc/desktop.md](doc/desktop.md), [ports/switch/docs/switch.md](ports/switch/docs/switch.md), [ports/vita/docs/vita.md](ports/vita/docs/vita.md), [ports/ps4/docs/ps4.md](ports/ps4/docs/ps4.md), [ports/ps5/docs/ps5.md](ports/ps5/docs/ps5.md), [ports/wasm/docs/wasm.md](ports/wasm/docs/wasm.md).
+Per-port notes: [Desktop](ports/shared/docs/desktop.md), [ports/switch/docs/switch.md](ports/switch/docs/switch.md), [ports/vita/docs/vita.md](ports/vita/docs/vita.md), [ports/ps4/docs/ps4.md](ports/ps4/docs/ps4.md), [ports/ps5/docs/ps5.md](ports/ps5/docs/ps5.md), [ports/wasm/docs/wasm.md](ports/wasm/docs/wasm.md).

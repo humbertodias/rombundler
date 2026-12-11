@@ -2,4 +2,4 @@ PORT_MAKE_PLATFORM := unix
 PORT_CORE_MAKE_FLAGS := PATH="$$TOOLCHAIN/bin:$$PATH" CC=arm-angstrom-linux-gnueabi-gcc AR=arm-angstrom-linux-gnueabi-ar STATIC_LINKING=1 fpic= TARGET=fceumm_libretro_pandora.a
 
 include port.mk
-include ../../mk/port.mk ../../mk/libretro.mk
+include ../shared/mk/port.mk ../shared/mk/libretro.mk

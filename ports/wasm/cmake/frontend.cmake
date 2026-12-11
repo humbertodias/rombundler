@@ -13,7 +13,7 @@ set (WASM_SHELL "${CMAKE_CURRENT_LIST_DIR}/../assets/shell.html")
 set (ROMBUNDLER_PLATFORM_SOURCES
   "${CMAKE_CURRENT_LIST_DIR}/../src/platform.c"
   "${CMAKE_CURRENT_LIST_DIR}/../src/audio.c"
-  "${CMAKE_SOURCE_DIR}/src/platforms/desktop/input.c"
+  "${ROMBUNDLER_SHARED_DIR}/src/desktop/input.c"
 )
 set (ROMBUNDLER_PLATFORM_LIBS)
 if (ROMBUNDLER_WASM_DYNAMIC)
@@ -23,12 +23,12 @@ if (ROMBUNDLER_WASM_DYNAMIC)
   if (ROMBUNDLER_WASM_ROM)
     message (FATAL_ERROR "ROMBUNDLER_WASM_DYNAMIC does not bake a ROM; drop it on the page")
   endif ()
-  list (APPEND ROMBUNDLER_PLATFORM_SOURCES "${CMAKE_SOURCE_DIR}/src/platforms/static/libretro_compat.c")
+  list (APPEND ROMBUNDLER_PLATFORM_SOURCES "${ROMBUNDLER_SHARED_DIR}/src/static/libretro_compat.c")
   set (ROMBUNDLER_PLATFORM_DEFINES ROMBUNDLER_WASM_DYNAMIC)
 else ()
   if (ROMBUNDLER_CORE_LIBRARY)
     list (APPEND ROMBUNDLER_PLATFORM_LIBS "${ROMBUNDLER_CORE_LIBRARY}")
-    list (APPEND ROMBUNDLER_PLATFORM_SOURCES "${CMAKE_SOURCE_DIR}/src/platforms/static/libretro_compat.c")
+    list (APPEND ROMBUNDLER_PLATFORM_SOURCES "${ROMBUNDLER_SHARED_DIR}/src/static/libretro_compat.c")
   else ()
     list (APPEND ROMBUNDLER_PLATFORM_SOURCES "${CMAKE_SOURCE_DIR}/src/dummy_core.c")
     set (ROMBUNDLER_PLATFORM_DEFINES ROMBUNDLER_DUMMY_CORE)
@@ -36,9 +36,10 @@ else ()
 endif ()
 set (ROMBUNDLER_PLATFORM_INCLUDES
   "${CMAKE_CURRENT_LIST_DIR}/../src"
-  "${CMAKE_SOURCE_DIR}/src/platforms/static"
-  "${CMAKE_SOURCE_DIR}/src/platforms/gles"
-  "${CMAKE_SOURCE_DIR}/src/platforms/desktop"
+  "${ROMBUNDLER_SHARED_DIR}/src/static"
+  "${ROMBUNDLER_SHARED_DIR}/src/gles"
+  "${ROMBUNDLER_SHARED_DIR}/src/desktop"
+  "${ROMBUNDLER_SHARED_DIR}/src"
 )
 rombundler_add_frontend ()
 
@@ -105,7 +106,7 @@ port0 = 1
 else ()
   list (APPEND _wasm_link_opts
     "SHELL:--preload-file \"${WASM_PRELOAD}/config.ini@/config.ini\""
-    "SHELL:--preload-file \"${CMAKE_SOURCE_DIR}/assets/dummy.bin@/dummy.bin\""
+    "SHELL:--preload-file \"${ROMBUNDLER_SHARED_DIR}/assets/dummy.bin@/dummy.bin\""
   )
 endif ()
 
@@ -130,7 +131,7 @@ else ()
 endif ()
 
 configure_file (
-  "${CMAKE_SOURCE_DIR}/cmake/INSTALL.md.in"
+  "${ROMBUNDLER_SHARED_DIR}/cmake/INSTALL.md.in"
   "${CMAKE_BINARY_DIR}/INSTALL.md"
   @ONLY
 )
@@ -149,7 +150,7 @@ set (_wasm_dist_copies
 if (ROMBUNDLER_WASM_DYNAMIC)
   list (APPEND _wasm_dist_copies
     COMMAND "${CMAKE_COMMAND}" -E copy "${WASM_DUMMY_CORE}" "${STAGE_DIR}/"
-    COMMAND "${CMAKE_COMMAND}" -E copy "${CMAKE_SOURCE_DIR}/assets/dummy.bin" "${STAGE_DIR}/"
+    COMMAND "${CMAKE_COMMAND}" -E copy "${ROMBUNDLER_SHARED_DIR}/assets/dummy.bin" "${STAGE_DIR}/"
   )
 else ()
   list (APPEND _wasm_dist_copies

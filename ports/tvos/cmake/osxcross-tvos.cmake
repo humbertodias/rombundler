@@ -25,8 +25,8 @@ else ()
     "AppleTVOS.sdk not found (set APPLETVOS_SDK or put it in /opt/apple/AppleTVOS.sdk)")
 endif ()
 
-include (${CMAKE_CURRENT_LIST_DIR}/../../../cmake/toolchains/osxcross-apple-clang.cmake)
-include (${CMAKE_CURRENT_LIST_DIR}/../../../cmake/toolchains/osxcross-tools.cmake)
+include (${CMAKE_CURRENT_LIST_DIR}/../../shared/cmake/toolchains/osxcross-apple-clang.cmake)
+include (${CMAKE_CURRENT_LIST_DIR}/../../shared/cmake/toolchains/osxcross-tools.cmake)
 
 if (CMAKE_LINKER)
   set (CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -fuse-ld=${CMAKE_LINKER}")

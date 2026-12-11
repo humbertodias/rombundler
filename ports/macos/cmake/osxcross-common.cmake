@@ -9,4 +9,4 @@ elseif (DEFINED ENV{OSXCROSS_SDK} AND EXISTS "$ENV{OSXCROSS_SDK}")
   set (CMAKE_OSX_SYSROOT "$ENV{OSXCROSS_SDK}" CACHE PATH "")
 endif ()
 
-include (${CMAKE_CURRENT_LIST_DIR}/../../../cmake/toolchains/osxcross-tools.cmake)
+include (${CMAKE_CURRENT_LIST_DIR}/../../shared/cmake/toolchains/osxcross-tools.cmake)

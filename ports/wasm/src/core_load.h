@@ -11,7 +11,7 @@
 #define close_lib(L) dlclose(L)
 #define load_retro_sym(S) load_sym(core.S, S)
 #else
-#include "platforms/static/core_load.h"
+#include "static/core_load.h"
 #endif
 
 #endif

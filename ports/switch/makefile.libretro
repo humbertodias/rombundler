@@ -3,4 +3,4 @@ PORT_MAKE_PLATFORM := libnx
 CORE_CARGO_TARGET := aarch64-unknown-linux-gnu
 
 include port.mk
-include ../../mk/port.mk ../../mk/libretro.mk
+include ../shared/mk/port.mk ../shared/mk/libretro.mk
