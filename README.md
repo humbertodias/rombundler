@@ -13,6 +13,7 @@ Based on [nanoarch](https://github.com/heuripedes/nanoarch). Configured with `co
 ## Usage
 
 - [Desktop](doc/desktop.md) (Linux, Windows, macOS)
+- [Android](doc/android.md)
 - [Nintendo Switch](doc/switch.md)
 - [PlayStation Vita](doc/vita.md)
 - [iOS](doc/ios.md)

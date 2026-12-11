@@ -17,6 +17,7 @@ on:
           - linux
           - windows
           - macos
+          - android
           - ios
           - tvos
           - switch

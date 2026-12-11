@@ -1,4 +1,4 @@
-#ifdef ROMBUNDLER_APPLE_MOBILE
+#if defined(ROMBUNDLER_APPLE_MOBILE) || defined(ROMBUNDLER_ANDROID)
 #include <SDL3/SDL_main.h>
 #endif
 #include <stdio.h>
