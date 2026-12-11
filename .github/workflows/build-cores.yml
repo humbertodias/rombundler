@@ -50,7 +50,7 @@ jobs:
           SKIP_DOCKER_BUILD: "1"
           PORT: ${{ inputs.port }}
           CORE: ${{ matrix.core }}
-        run: make libretro PORT="$PORT" CORE="$CORE"
+        run: make -C "ports/$PORT" -f makefile.libretro CORE="$CORE"
 
       - name: Link WASM side module
         if: inputs.port == 'wasm'
@@ -65,7 +65,7 @@ jobs:
             exit 1
           fi
           for art in "${arts[@]}"; do
-            make side-module PORT=wasm SIDE_MODULE="${art}"
+            make -C ports/wasm side-module SIDE_MODULE="$PWD/$art"
           done
           ls -lh dist/*.wasm
 
@@ -76,7 +76,7 @@ jobs:
           CORE: ${{ matrix.core }}
         run: |
           set -euo pipefail
-          archive="$(make --no-print-directory -s upload-path PORT="$PORT" CORE="$CORE")"
+          archive="$(make -C "ports/$PORT" -f makefile.libretro --no-print-directory -s upload-path CORE="$CORE")"
           {
             echo 'path<<EOF'
             printf '%s\n' "$archive"

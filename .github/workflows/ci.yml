@@ -120,7 +120,7 @@ jobs:
           core=dummy
           if [[ "$FETCH_CORE" == true ]]; then core="$CORE_KEY"; fi
           printf 'CORE_SLUG=%s\n' "$core" >> "$GITHUB_ENV"
-          make build PORT="$PORT" VARIANT="$VARIANT" CORE="$core"
+          make -C "ports/$PORT" VARIANT="$VARIANT" CORE="$core"
 
       - name: Verify PS4 package
         if: matrix.platform == 'ps4'
