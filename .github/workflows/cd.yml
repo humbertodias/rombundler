@@ -15,7 +15,9 @@ on:
           - linux
           - windows
           - macos
+          - android
           - ios
+          - tvos
           - switch
           - wii
           - xbox360
