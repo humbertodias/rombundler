@@ -23,6 +23,7 @@ on:
           - wii
           - xbox360
           - xbox
+          - dreamcast
           - zeebo
           - ps2
           - ps3

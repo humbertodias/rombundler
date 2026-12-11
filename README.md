@@ -20,6 +20,7 @@ Based on [nanoarch](https://github.com/heuripedes/nanoarch). Configured with `co
 - [iOS](doc/ios.md)
 - [Pandora](doc/pandora.md)
 - [Xbox 360](doc/xbox360.md)
+- [Dreamcast](doc/dreamcast.md)
 - [Xbox](doc/xbox.md)
 - [Nintendo Wii](doc/wii.md)
 - [Zeebo](doc/zeebo.md)
