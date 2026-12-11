@@ -110,6 +110,8 @@ core_supports_port() {
 	case "$1:$(core_normalize_key "$2")" in
 		xbox360:DUMMY) return 0 ;;
 		xbox360:*) return 1 ;;
+		ps3:DUMMY) return 0 ;;
+		ps3:*) return 1 ;;
 		ps4:HAMOOPI|ps4:DUMMY) return 0 ;;
 		ps4:*|vita:HAMOOPI|wasm:HAMOOPI) return 1 ;;
 		*) return 0 ;;
