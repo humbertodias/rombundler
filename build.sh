@@ -30,7 +30,7 @@ cd "${ROOT}"
 # shellcheck disable=SC1091
 source "${ROOT}/cores.sh"
 
-USAGE="usage: $0 linux|windows|switch|xbox360|vita|ps4|ps5|wasm [shell|sdk] [--core core.a] [--fetch-core name] [--rom file]
+USAGE="usage: $0 linux|windows|macos|switch|xbox360|vita|ps4|ps5|wasm [shell|sdk] [--core core.a] [--fetch-core name] [--rom file]
        $0 macos [x86_64|arm64] [shell|sdk]
        $0 switch|xbox360|vita|ps4|ps5|wasm /path/to/core_libretro.a
        $0 switch|vita|wasm --fetch-core genesis_plus_gx
