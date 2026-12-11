@@ -1,6 +1,5 @@
-PORT := vita
 PORT_PRESET := vita
 
-CI_ROWS := vita-arm|ubuntu-24.04||90|linux/amd64
+CI_ARTIFACT := vita-arm
 
-include mk/frontend.mk
+include mk/port.mk

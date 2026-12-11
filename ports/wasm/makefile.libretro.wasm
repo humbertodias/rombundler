@@ -1,4 +1,3 @@
-PORT := wasm
 PORT_ALLOWED_CORES :=
 PORT_EXCLUDED_CORES := HAMOOPI
 PORT_SKIP_UNSUPPORTED_ALL := 0
@@ -12,4 +11,4 @@ CORE_CARGO_BUILD_STD := -Z build-std=std,panic_abort
 CORE_DOCKER_ENV := -e 'EMCC_CFLAGS=$(EMCC_CFLAGS) -fPIC'
 CORE_CARGO_ENV := -e RUSTC_BOOTSTRAP=1 -e 'CARGO_TARGET_WASM32_UNKNOWN_EMSCRIPTEN_RUSTFLAGS=-C link-self-contained=no -C panic=abort -C relocation-model=pic $(RUSTFLAGS)'
 
-include mk/libretro.mk
+include mk/port.mk

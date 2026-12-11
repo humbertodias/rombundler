@@ -14,27 +14,13 @@ Ports live in separate Docker images. GNU Make and [Docker](https://www.docker.c
 ## Docker builds
 
 ```shell
-make build PORT=linux
-make build PORT=windows
-make build PORT=macos
-make build PORT=macos VARIANT=arm64
-make build PORT=switch
-make build PORT=switch CORE_LIB=/path/to/genesis_plus_gx_libretro_libnx.a
-make build PORT=switch CORE=genesis_plus_gx
-make build PORT=switch CORE=genesis
-make build PORT=vita
-make build PORT=vita CORE=genesis
-make build PORT=ps4
-make build PORT=ps4 CORE=hamoopi
-make build PORT=ps5
-make build PORT=ps5 CORE=hamoopi
-make build PORT=ps5 CORE_LIB=/path/to/ps5_libretro.a ROM=/path/to/game.rom
-make build PORT=wasm
-make loader PORT=wasm
-make side-module PORT=wasm SIDE_MODULE=core_libretro.a
-make build PORT=wasm CORE=genesis_plus_gx
-make build PORT=wasm CORE=genesis ROM=game.md
+make psp
+make psp CORE=fceumm ROM=game.nes
+make ps5 CORE_LIB=/path/to/core.a
+make tvos VARIANT=simulator
 ```
+
+`make build PORT=psp` is the explicit form of `make psp`.
 
 Set `CORE` to a name in [`cores.env`](cores.env) to compile a static core in the port's toolchain image. Use `CORE_LIB` to link an existing archive and `ROM` to include a game on ports that support it. `make loader PORT=wasm` builds the GitHub Pages loader. `make side-module PORT=wasm SIDE_MODULE=core.a` creates `dist/<core>.wasm`.
 
@@ -42,19 +28,7 @@ Each command runs CMake inside the corresponding toolchain image. The existing C
 
 ### Toolchain shell
 
-Repo mounted at `/src`:
-
-```shell
-make shell PORT=linux
-make shell PORT=windows
-make shell PORT=macos
-make shell PORT=switch
-make shell PORT=vita
-make shell PORT=ps5
-make shell PORT=wasm
-```
-
-`sdk` is an alias for `shell`. Then e.g. `cmake --preset switch && cmake --build --preset switch`.
+Run `make shell PORT=psp` to enter the toolchain container with the repository mounted at `/src`. The command prints the CMake invocation for that port. `sdk` is an alias for `shell`.
 
 ### Dev Containers
 
@@ -69,25 +43,20 @@ Use a lowercase ID made of letters and digits. Put the port's files in the follo
 - `ports/<id>/platform.cmake` selects the CMake frontend and sets the bundle platform and architecture.
 - `docker/Dockerfile.<id>` provides the toolchain image.
 
-For example, a PowerPC port can use this frontend makefile.
+For example, save this as `ports/example/makefile.example`:
 
 ```make
-PORT := example
 PORT_TOOLCHAIN := cmake/toolchains/example.cmake
 PORT_ROM_VAR := ROMBUNDLER_EXAMPLE_ROM
 PORT_LOCAL_DOCKER_PLATFORM := linux/amd64
-CI_ROWS := example-powerpc|ubuntu-24.04||90|linux/amd64
+CI_ARTIFACT := example-powerpc
 
-include mk/frontend.mk
+include mk/port.mk
 ```
 
-Each CI row contains the artifact name, runner, CLI variant, timeout in minutes and Docker platform. Use a space between rows. Declare variant aliases with `PORT_VARIANT_ALIASES := simulator:simulator` and place an optional variant toolchain in `ports/<id>/<variant>.toolchain.cmake`.
+A single CI target needs only `CI_ARTIFACT`. The defaults are `ubuntu-24.04`, 90 minutes and `linux/amd64`. Set `CI_RUNNER`, `CI_TIMEOUT` or `CI_DOCKER_PLATFORM` to override them. Use `CI_ROWS` for multiple targets. Each row contains artifact, runner, variant, timeout and Docker platform, separated by `|`. Separate rows with spaces.
 
-A libretro makefile declares `PORT`, `PORT_MAKE_PLATFORM`, and optionally `PORT_ALLOWED_CORES`, `PORT_EXCLUDED_CORES` and `PORT_CORE_MAKE_FLAGS`. An empty allowlist enables the catalog. End the file with the shared rules:
-
-```make
-include mk/libretro.mk
-```
+A libretro port adds `makefile.libretro.<id>` in the same directory. Declare `PORT_MAKE_PLATFORM` and optionally `PORT_ALLOWED_CORES`, `PORT_EXCLUDED_CORES` and `PORT_CORE_MAKE_FLAGS`. An empty allowlist enables the full catalog. Both files end with `include mk/port.mk`. The shared rules get the platform ID from the filename.
 
 For a new port that requires explicit CMake selection, put this guard at the top of its platform module:
 
@@ -101,7 +70,7 @@ set (ROMBUNDLER_ARCH "powerpc")
 set (ROMBUNDLER_PLATFORM_FILE "${CMAKE_SOURCE_DIR}/cmake/platforms/Example.cmake")
 ```
 
-Run `make build PORT=<id>` or `make -f ports/<id>/makefile.<id>` from the repository root. Use `make -f ports/<id>/makefile.libretro.<id> CORE=<name>` for a standalone core build. The `all` matrix discovers the descriptor automatically. To expose the port as an individual choice in GitHub's manual dropdowns, add its ID to the relevant workflows' `workflow_dispatch` options.
+Run `make <id>` from the repository root. `make build PORT=<id>` and `make -f ports/<id>/makefile.<id>` are equivalent. Use `make -f ports/<id>/makefile.libretro.<id> CORE=<name>` for a standalone core build. The `all` matrix discovers the descriptor automatically. To expose the port as an individual choice in GitHub's manual dropdowns, add its ID to the relevant workflows' `workflow_dispatch` options.
 
 ## Local CMake
 

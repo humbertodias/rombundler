@@ -1,4 +1,3 @@
-PORT := macos
 PORT_PRESET := macos
 PORT_ALLOWED_CORES :=
 PORT_DEFAULT_VARIANT := x86_64
@@ -7,4 +6,4 @@ PORT_DOCKER_BUILD_ARGS := --build-arg "MACOSX_SDK=$(MACOSX_SDK)" --build-arg "MA
 
 CI_ROWS := macos-x86_64|ubuntu-24.04|x86_64|180|linux/amd64 macos-arm64|ubuntu-24.04|arm64|180|linux/amd64
 
-include mk/frontend.mk
+include mk/port.mk

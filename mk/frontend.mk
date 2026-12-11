@@ -1,7 +1,3 @@
-ifneq ($(PORT_METADATA_ONLY),1)
-.DEFAULT_GOAL := build
-include mk/port.mk
-
 CORE ?= dummy
 CORE_LIB ?= $(ROMBUNDLER_CORE_LIBRARY)
 ROM ?= $($(PORT_ROM_VAR))
@@ -33,7 +29,7 @@ export CORE CORE_LIB ROM SIDE_MODULE ROMBUNDLER_CORE_NAME PORT_ROM_VAR PORT_CORE
 # The build recipe also runs CMake, so suppress the whole recipe on make -n.
 BUILD_CORE = $(MAKE) --no-print-directory -f "$(LIBRETRO_MAKEFILE)" build SKIP_DOCKER_BUILD=1
 
-.PHONY: build shell sdk loader side-module metadata validate
+.PHONY: build shell sdk loader side-module validate
 validate:
 	@set -eu; \
 	if [ "$$CORE" != dummy ] && [ -n "$$CORE_LIB" ]; then echo 'Use CORE or CORE_LIB individually' >&2; exit 1; fi; \
@@ -46,7 +42,7 @@ validate:
 	  test "$(PORT_WASM)" = 1 || { echo 'The loader requires the WASM port' >&2; exit 1; }; \
 	  test "$$CORE" = dummy && test -z "$$CORE_LIB$$ROM" || { echo 'The loader takes no core or ROM' >&2; exit 1; }; \
 	fi
-	+@$(if $(and $(LIBRETRO_MAKEFILE),$(filter-out dummy,$(CORE))),$(MAKE) --no-print-directory -s -f "$(LIBRETRO_MAKEFILE)" locate >/dev/null,:)
+	+@$(if $(and $(LIBRETRO_MAKEFILE),$(filter-out dummy,$(CORE))),$(MAKE) --no-print-directory -s -f "$(LIBRETRO_MAKEFILE)" validate-core,:)
 
 # Order validation before building the image, including under parallel Make.
 prepare-image: validate
@@ -63,9 +59,10 @@ build: prepare-image
 	  $(BUILD_CORE) CORE_RESULT_FILE="$$result"; \
 	  IFS= read -r core < "$$result"; \
 	elif [ -n "$$core" ]; then name=; fi; \
+	absolute() { case "$$1" in /*) printf '%s' "$$1";; *) printf '%s/%s' "$$PWD" "$$1";; esac; }; \
 	set --; \
 	if [ -n "$$core" ]; then \
-	  core=$$(cd "$$(dirname "$$core")" && printf '%s/%s' "$$PWD" "$$(basename "$$core")"); \
+	  core=$$(absolute "$$core"); \
 	  case "$$core" in *.bc) if [ "$$(head -c 7 "$$core")" = '!<arch>' ]; then cp "$$core" "$${core%.bc}.a"; core="$${core%.bc}.a"; fi;; esac; \
 	  if [ -z "$$name" ]; then \
 	    name=$$(basename "$$core"); name=$${name%.a}; name=$${name%.bc}; name=$${name%_libretro*}; \
@@ -75,25 +72,20 @@ build: prepare-image
 	  if [ -n "$$PORT_CORE_PACKAGE_VAR" ] && [ "$$(basename "$$parent")" = cores ] && [ -d "$$package_root/system" ]; then \
 	    package=/core-package; core_path="$$package/cores/$$(basename "$$core")"; set -- "$$@" -v "$$package_root:$$package:ro"; \
 	  else \
-	    case "$$core" in "$(ROOT)/"*) core_path="/src/$${core#"$(ROOT)/"}";; \
-	      *) core_path="/core/$$(basename "$$core")"; set -- "$$@" -v "$$core:$$core_path:ro";; esac; \
+	    core_path="/core/$$(basename "$$core")"; set -- "$$@" -v "$$core:$$core_path:ro"; \
 	  fi; \
 	fi; \
 	if [ -n "$$rom" ]; then \
-	  rom=$$(cd "$$(dirname "$$rom")" && printf '%s/%s' "$$PWD" "$$(basename "$$rom")"); \
-	  case "$$rom" in "$(ROOT)/"*) rom_path="/src/$${rom#"$(ROOT)/"}";; \
-	    *) rom_path="/rom/$$(basename "$$rom")"; set -- "$$@" -v "$$rom:$$rom_path:ro";; esac; \
+	  rom=$$(absolute "$$rom"); \
+	  rom_path="/rom/$$(basename "$$rom")"; set -- "$$@" -v "$$rom:$$rom_path:ro"; \
 	fi; \
 	if [ "$(LOADER)" = 1 ]; then name=loader; fi; \
-	configure() { \
-	  $(DOCKER_RUN) -w /src "$$@" "$(IMAGE)" cmake $(CMAKE_CONFIGURE) \
-	    "-DROMBUNDLER_VERSION=$(VERSION_LABEL)" "-DROMBUNDLER_CORE_NAME=$$name" \
-	    "-DROMBUNDLER_CORE_LIBRARY=$$core_path" \
-	    $(if $(PORT_ROM_VAR),"-D$(PORT_ROM_VAR)=$$rom_path") \
-	    $(if $(PORT_CORE_PACKAGE_VAR),"-D$(PORT_CORE_PACKAGE_VAR)=$$package") \
-	    $(if $(PORT_WASM),-DROMBUNDLER_WASM_DYNAMIC=$(if $(filter 1,$(LOADER)),ON,OFF)); \
-	}; \
-	configure "$$@"; \
+	$(DOCKER_RUN) -w /src "$$@" "$(IMAGE)" cmake $(CMAKE_CONFIGURE) \
+	  "-DROMBUNDLER_VERSION=$(VERSION_LABEL)" "-DROMBUNDLER_CORE_NAME=$$name" \
+	  "-DROMBUNDLER_CORE_LIBRARY=$$core_path" \
+	  $(if $(PORT_ROM_VAR),"-D$(PORT_ROM_VAR)=$$rom_path") \
+	  $(if $(PORT_CORE_PACKAGE_VAR),"-D$(PORT_CORE_PACKAGE_VAR)=$$package") \
+	  $(if $(PORT_WASM),-DROMBUNDLER_WASM_DYNAMIC=$(if $(filter 1,$(LOADER)),ON,OFF)); \
 	$(DOCKER_RUN) -w /src "$$@" "$(IMAGE)" cmake $(CMAKE_BUILD)
 
 shell sdk: prepare-image
@@ -113,8 +105,3 @@ side-module: prepare-image
 	mounted="/side/$$(basename "$$file")"; \
 	$(DOCKER_RUN) -w /src -v "$$file:$$mounted:ro" "$(IMAGE)" emcc -sSIDE_MODULE=1 -O2 \
 	  -o "/src/dist/$$name.wasm" -Wl,--whole-archive "$$mounted" -Wl,--no-whole-archive
-
-metadata:
-	@printf 'frontend\t%s\t%s\t%s\n' '$(PORT)' '$(PORT_ALLOWED_CORES)' '$(CI_ROWS)'
-	+@$(if $(LIBRETRO_MAKEFILE),$(MAKE) --no-print-directory -s -f "$(LIBRETRO_MAKEFILE)" metadata,:)
-endif

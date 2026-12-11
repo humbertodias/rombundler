@@ -19,30 +19,20 @@ def read_ports():
     ports = {}
     artifacts = set()
     for line in metadata.splitlines():
-        kind, port, *fields = line.split("\t")
-        if kind == "frontend":
-            allowed, rows = fields
-            entries = []
-            for row in rows.split():
-                artifact, runner, variant, timeout, docker_platform = row.split("|")
-                if not artifact or artifact in artifacts or not runner or not docker_platform:
-                    raise ValueError(f"Invalid or duplicate CI target {row!r} for {port}")
-                artifacts.add(artifact)
-                entries.append(dict(platform=port, artifact=artifact, runner=runner,
-                                    extra=variant, timeout=int(timeout),
-                                    docker_platforms=docker_platform, fetch_core=False))
-            if not entries:
-                raise ValueError(f"No CI targets defined for {port}")
-            ports[port] = dict(entries=entries, allowed=allowed.split(), exclude=[],
-                               push=[], skip=True, fetch_core=False)
-        elif kind == "libretro":
-            allowed, exclude, push, skip = fields
-            ports[port].update(allowed=allowed.split(), exclude=exclude.split(), push=push.split(),
-                               skip=skip == "1", fetch_core=True)
-            for entry in ports[port]["entries"]:
-                entry["fetch_core"] = True
-        else:
-            raise ValueError(f"Unknown metadata type: {kind}")
+        port, rows, allowed, exclude, push, skip, fetch = line.split("\t")
+        entries = []
+        for row in rows.split():
+            artifact, runner, variant, timeout, docker_platform = row.split("|")
+            if not artifact or artifact in artifacts or not runner or not docker_platform:
+                raise ValueError(f"Invalid or duplicate CI target {row!r} for {port}")
+            artifacts.add(artifact)
+            entries.append(dict(platform=port, artifact=artifact, runner=runner,
+                                extra=variant, timeout=int(timeout),
+                                docker_platforms=docker_platform, fetch_core=fetch == "1"))
+        if not entries:
+            raise ValueError(f"No CI targets defined for {port}")
+        ports[port] = dict(entries=entries, allowed=allowed.split(), exclude=exclude.split(),
+                           push=push.split(), skip=skip == "1", fetch_core=fetch == "1")
     return ports
 
 

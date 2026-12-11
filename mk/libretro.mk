@@ -1,10 +1,3 @@
-# The port supplies recipe settings and shares its frontend's toolchain image.
-.DEFAULT_GOAL := build
-LIBRETRO_FILE := ports/$(PORT)/makefile.libretro.$(PORT)
-PORT_METADATA_ONLY := 1
-include ports/$(PORT)/makefile.$(PORT)
-include mk/port.mk
-
 CORE ?=
 CORE_RESULT_FILE ?=
 PORT_HAMOOPI_GENERATOR ?= Ninja
@@ -54,10 +47,7 @@ endif
 
 export CORE_RESULT_FILE
 
-.PHONY: build validate-core locate upload-path metadata
-metadata:
-	@printf 'libretro\t%s\t%s\t%s\t%s\t%s\n' '$(PORT)' '$(PORT_ALLOWED_CORES)' '$(PORT_EXCLUDED_CORES)' '$(PORT_PUSH_CORES)' '$(PORT_SKIP_UNSUPPORTED_ALL)'
-
+.PHONY: build validate-core upload-path
 validate-core:
 	@test -n $(call quote,$(CORE_REPO)) || { printf 'Unknown core: %s (see cores.env)\n' $(call quote,$(CORE)) >&2; exit 1; }
 	@test -z '$(filter $(CORE_KEY),$(PORT_EXCLUDED_CORES))' && \
@@ -66,14 +56,11 @@ validate-core:
 	@test -z '$(CORE_RESTRICT_METHOD)' || test -n '$(CORE_IS_HAMOOPI)' || test '$(CORE_METHOD)' = '$(CORE_RESTRICT_METHOD)' || \
 	  { echo '$(CORE_KEY) needs a $(PORT) build recipe' >&2; exit 1; }
 
-locate: validate-core
-	@printf '%s\n' '$(CORE_OUT)'
-
 upload-path: validate-core
 	@$(if $(filter cores/$(PORT),$(CORE_OUT)),printf '%s\n' '$(CORE_OUT)/*.a' '$(CORE_OUT)/*.bc',printf '%s\n' '$(patsubst %/cores,%,$(CORE_OUT))/')
 
 build: validate-core
-	+@$(MAKE) --no-print-directory -f "$(LIBRETRO_FILE)" prepare-image
+	+@$(MAKE) --no-print-directory -f "$(LIBRETRO_MAKEFILE)" prepare-image
 	@set -euo pipefail; cd "$(ROOT)"; \
 	mkdir -p "cores/build/$(PORT)" "$(CORE_OUT)"; \
 	work=$$(mktemp -d "cores/build/$(PORT)/$(CORE_KEY).XXXXXX"); \
