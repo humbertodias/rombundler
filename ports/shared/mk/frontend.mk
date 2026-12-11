@@ -2,7 +2,6 @@ CORE ?= dummy
 CORE_LIB ?= $(ROMBUNDLER_CORE_LIBRARY)
 ROM ?= $($(PORT_ROM_VAR))
 VARIANT ?= $(PORT_DEFAULT_VARIANT)
-SIDE_MODULE ?=
 INPUT_DIR ?= $(CURDIR)
 VALID_VARIANT := $(filter $(VARIANT):%,$(PORT_VARIANT_ALIASES))
 ifneq ($(strip $(VARIANT)),)
@@ -25,13 +24,13 @@ CMAKE_CONFIGURE := -S /src -B /src/build-$(BUILD_TARGET) -G "$(PORT_GENERATOR)" 
 CMAKE_BUILD := --build /src/build-$(BUILD_TARGET)
 endif
 
-export CORE CORE_LIB ROM SIDE_MODULE ROMBUNDLER_CORE_NAME PORT_ROM_VAR PORT_CORE_PACKAGE_VAR MAKE_FLAGS
+export CORE CORE_LIB ROM ROMBUNDLER_CORE_NAME PORT_ROM_VAR PORT_CORE_PACKAGE_VAR MAKE_FLAGS
 
 # The build recipe also runs CMake, so suppress the whole recipe on make -n.
 BUILD_CORE = $(MAKE) --no-print-directory -f "$(LIBRETRO_MAKEFILE)" build SKIP_DOCKER_BUILD=1
 POST_BUILD = $(MAKE) --no-print-directory -f "$(FRONTEND_MAKEFILE)" $(PORT_POST_BUILD)
 
-.PHONY: build shell sdk loader side-module validate artifact-path
+.PHONY: build shell sdk validate artifact-path
 artifact-path:
 	@printf '%s\n' '$(or $(PORT_ARTIFACT_PATH),dist/ROMBundler-*/*)'
 
@@ -40,13 +39,9 @@ validate:
 	if [ "$$CORE" != dummy ] && [ -n "$$CORE_LIB" ]; then echo 'Use CORE or CORE_LIB individually' >&2; exit 1; fi; \
 	if [ "$$CORE" != dummy ] && [ -z "$(LIBRETRO_MAKEFILE)" ]; then echo 'Core recipes are unavailable for $(PORT)' >&2; exit 1; fi; \
 	if [ -n "$$ROM" ] && [ -z "$$PORT_ROM_VAR" ]; then echo 'ROM is unavailable for $(PORT)' >&2; exit 1; fi; \
-	for asset in "$$CORE_LIB" "$$ROM" "$$SIDE_MODULE"; do \
+	for asset in "$$CORE_LIB" "$$ROM"; do \
 	  if [ -n "$$asset" ] && [ ! -f "$$asset" ]; then printf 'File not found: %s\n' "$$asset" >&2; exit 1; fi; \
-	done; \
-	if [ "$(LOADER)" = 1 ]; then \
-	  test "$(PORT_WASM)" = 1 || { echo 'The loader requires the WASM port' >&2; exit 1; }; \
-	  test "$$CORE" = dummy && test -z "$$CORE_LIB$$ROM" || { echo 'The loader takes no core or ROM' >&2; exit 1; }; \
-	fi
+	done
 	+@$(if $(and $(LIBRETRO_MAKEFILE),$(filter-out dummy,$(CORE))),$(MAKE) --no-print-directory -s -f "$(LIBRETRO_MAKEFILE)" validate-core,:)
 
 # Order validation before building the image, including under parallel Make.
@@ -85,7 +80,6 @@ build: prepare-image
 	  rom=$$(absolute "$$rom"); \
 	  rom_path="/rom/$$(basename "$$rom")"; set -- "$$@" -v "$$rom:$$rom_path:ro"; \
 	fi; \
-	if [ "$(LOADER)" = 1 ]; then name=loader; fi; \
 	fresh=; \
 	for system in "$(ROOT)/build-$(BUILD_TARGET)/CMakeFiles/"*/CMakeSystem.cmake; do \
 	  [ -f "$$system" ] || continue; \
@@ -97,24 +91,10 @@ build: prepare-image
 	  "-DROMBUNDLER_CORE_LIBRARY=$$core_path" \
 	  $(if $(PORT_ROM_VAR),"-D$(PORT_ROM_VAR)=$$rom_path") \
 	  $(if $(PORT_CORE_PACKAGE_VAR),"-D$(PORT_CORE_PACKAGE_VAR)=$$package") \
-	  $(if $(PORT_WASM),-DROMBUNDLER_WASM_DYNAMIC=$(if $(filter 1,$(LOADER)),ON,OFF)); \
+	  $(PORT_CMAKE_ARGS); \
 	$(DOCKER_RUN) -w /src "$$@" "$(IMAGE)" cmake $(CMAKE_BUILD); \
 	$(if $(PORT_POST_BUILD),cd "$(ROOT)/ports/$(PORT)"; $(POST_BUILD) BUNDLE_CORE="$$name",:)
 
 shell sdk: prepare-image
 	@printf '%s\n' 'cmake $(CMAKE_CONFIGURE) && cmake $(CMAKE_BUILD)'
 	$(DOCKER) run --rm -it $(DOCKER_ARCH) -v "$(ROOT):/src" -w /src -e HOME=/tmp "$(IMAGE)" bash
-
-loader:
-	+@$(MAKE) --no-print-directory -f "$(FRONTEND_MAKEFILE)" build LOADER=1
-
-side-module: prepare-image
-	@set -eu; cd "$(INPUT_DIR)"; \
-	test "$(PORT_WASM)" = 1 || { echo 'Side modules require the WASM port' >&2; exit 1; }; \
-	test -n "$$SIDE_MODULE" || { echo 'Set SIDE_MODULE to a core archive' >&2; exit 1; }; \
-	file=$$(cd "$$(dirname "$$SIDE_MODULE")" && printf '%s/%s' "$$PWD" "$$(basename "$$SIDE_MODULE")"); \
-	name=$$(basename "$$file"); name=$${name%.a}; name=$${name%.bc}; \
-	mkdir -p "$(ROOT)/dist"; \
-	mounted="/side/$$(basename "$$file")"; \
-	$(DOCKER_RUN) -w /src -v "$$file:$$mounted:ro" "$(IMAGE)" emcc -sSIDE_MODULE=1 -O2 \
-	  -o "/src/dist/$$name.wasm" -Wl,--whole-archive "$$mounted" -Wl,--no-whole-archive

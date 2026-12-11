@@ -69,6 +69,8 @@ A single CI target needs only `CI_ARTIFACT`. The defaults are `ubuntu-24.04`, 90
 
 A libretro port adds `makefile.libretro` and `port.mk` in the same directory. Put shared image settings, core compatibility and CI targets in `port.mk`. Include it before the shared rules in both entry Makefiles. The frontend uses `include ../shared/mk/port.mk ../shared/mk/frontend.mk`, and libretro uses `include ../shared/mk/port.mk ../shared/mk/libretro.mk`. Set `PORT_MAKE_PLATFORM` and any `PORT_CORE_MAKE_FLAGS` in `makefile.libretro`. An empty `PORT_ALLOWED_CORES` in `port.mk` enables the full catalog. The shared rules get the platform ID from the directory name.
 
+The Cores workflow calls `ci-build`, which uses the port's `CI_CORE_TARGET` and defaults to `build`. WASM selects `side-module`.
+
 For a new port that requires explicit CMake selection, put this guard at the top of `cmake/platform.cmake`:
 
 ```cmake

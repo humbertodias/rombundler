@@ -48,9 +48,11 @@ endif
 export CORE_RESULT_FILE
 
 LIBRETRO_TARGETS ?= build
-LINK_SIDE_MODULE = $(MAKE) --no-print-directory -C "$(ROOT)/ports/$(PORT)" -f "$(FRONTEND_MAKEFILE)" side-module SKIP_DOCKER_BUILD=1
+CI_CORE_TARGET ?= build
 
-.PHONY: $(LIBRETRO_TARGETS) validate-core upload-path
+.PHONY: $(LIBRETRO_TARGETS) ci-build validate-core upload-path
+ci-build: $(CI_CORE_TARGET)
+
 validate-core:
 	@test -n $(call quote,$(CORE_REPO)) || { printf 'Unknown core: %s (see cores.env)\n' $(call quote,$(CORE)) >&2; exit 1; }
 	@test -z '$(filter $(CORE_KEY),$(PORT_EXCLUDED_CORES))' && \
@@ -62,6 +64,7 @@ validate-core:
 upload-path: validate-core
 	@$(if $(filter cores/$(PORT),$(CORE_OUT)),printf '%s\n' '$(CORE_OUT)/*.a' '$(CORE_OUT)/*.bc',printf '%s\n' '$(patsubst %/cores,%,$(CORE_OUT))/')
 
+# Target-specific post-build rules run while the current build directory is still available.
 $(LIBRETRO_TARGETS): validate-core
 	+@$(MAKE) --no-print-directory -f "$(LIBRETRO_MAKEFILE)" prepare-image
 	@set -euo pipefail; cd "$(ROOT)"; \
@@ -83,6 +86,7 @@ $(LIBRETRO_TARGETS): validate-core
 	  test -s "$$package/cores/hamoopi_libretro.a"; test -f "$$package/system/hamoopi/SETUP.lua"; \
 	  rm -rf "$$destination"; mv "$$package" "$$destination"; \
 	  result='$(CORE_OUT)/hamoopi_libretro.a'; \
+	  source="$$result"; \
 	else \
 	  result=; bitcode=; archive_source=; bitcode_source=; \
 	  while IFS= read -r -d '' file; do \
@@ -97,12 +101,8 @@ $(LIBRETRO_TARGETS): validate-core
 	    printf 'built: %s\n' "$$dest"; \
 	  done < <(find "$$work" -type f \( -name '*_libretro*.a' -o -name '*_libretro*.bc' \) -print0); \
 	  result=$${result:-$$bitcode}; \
+	  source=$${archive_source:-$$bitcode_source}; \
 	fi; \
 	test -n "$$result" || { echo 'No libretro archive was built' >&2; exit 1; }; \
-	if [[ "$@" = side-module ]]; then \
-	  link_dir=$$(mktemp -d "$$work/side-module.XXXXXX"); \
-	  link_file="$$link_dir/$${result##*/}"; \
-	  cp "$${archive_source:-$$bitcode_source}" "$$link_file"; \
-	  $(LINK_SIDE_MODULE) SIDE_MODULE="$(ROOT)/$$link_file"; \
-	fi; \
+	$(or $(CORE_POST_BUILD),:); \
 	if [[ -n "$$CORE_RESULT_FILE" ]]; then printf '%s/%s\n' "$(ROOT)" "$$result" > "$$CORE_RESULT_FILE"; fi
