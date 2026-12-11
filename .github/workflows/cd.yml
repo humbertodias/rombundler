@@ -15,6 +15,7 @@ on:
           - linux
           - windows
           - macos
+          - android
           - switch
           - vita
           - ps4

@@ -1,3 +1,6 @@
+#ifdef ROMBUNDLER_ANDROID
+#include <SDL3/SDL_main.h>
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdarg.h>
