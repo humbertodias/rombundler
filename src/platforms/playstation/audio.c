@@ -8,7 +8,7 @@
 #include <orbis/AudioOut.h>
 #include <orbis/libkernel.h>
 #else
-#include "../ps5/sce.h"
+#include "sce.h"
 #endif
 
 enum {

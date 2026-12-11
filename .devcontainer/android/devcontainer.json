@@ -1,8 +1,8 @@
 {
   "name": "ROMBundler Android (NDK)",
   "build": {
-    "dockerfile": "../../docker/Dockerfile.android",
-    "context": "../../docker",
+    "dockerfile": "../../ports/android/Dockerfile",
+    "context": "../../ports",
     "options": [
       "--platform=linux/amd64"
     ]

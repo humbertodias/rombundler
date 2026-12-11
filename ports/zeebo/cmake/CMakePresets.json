@@ -1,0 +1,21 @@
+{
+  "version": 6,
+  "include": [
+    "../../../cmake/BasePresets.json"
+  ],
+  "configurePresets": [
+    {
+      "name": "zeebo",
+      "inherits": "base",
+      "displayName": "Zeebo (BREW)",
+      "binaryDir": "${sourceDir}/build-zeebo",
+      "toolchainFile": "${sourceDir}/ports/zeebo/cmake/zeebo.cmake"
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "zeebo",
+      "configurePreset": "zeebo"
+    }
+  ]
+}

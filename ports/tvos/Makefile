@@ -1,4 +1,4 @@
-PORT_TOOLCHAIN := cmake/toolchains/osxcross-tvos.cmake
+PORT_TOOLCHAIN := ports/tvos/cmake/osxcross-tvos.cmake
 PORT_ROM_VAR := ROMBUNDLER_APPLE_ROM
 PORT_LOCAL_DOCKER_PLATFORM := linux/amd64
 PORT_VARIANT_ALIASES := device: simulator:simulator

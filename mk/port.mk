@@ -20,7 +20,7 @@ CI_ROWS ?= $(if $(CI_ARTIFACT),$(CI_ARTIFACT)|$(CI_RUNNER)||$(CI_TIMEOUT)|$(CI_D
 
 .PHONY: image prepare-image metadata
 image:
-	$(DOCKER) build $(DOCKER_ARCH) $(PORT_DOCKER_BUILD_ARGS) -t "$(IMAGE)" -f "$(ROOT)/docker/Dockerfile.$(PORT)" "$(ROOT)/docker"
+	$(DOCKER) build $(DOCKER_ARCH) $(PORT_DOCKER_BUILD_ARGS) -t "$(IMAGE)" -f "$(ROOT)/ports/$(PORT)/Dockerfile" "$(ROOT)/ports"
 
 prepare-image: $(if $(filter 1,$(SKIP_DOCKER_BUILD)),,image)
 

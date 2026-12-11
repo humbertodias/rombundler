@@ -33,8 +33,8 @@ jobs:
       - name: Build toolchain image
         uses: docker/build-push-action@v6
         with:
-          context: docker
-          file: docker/Dockerfile.wasm
+          context: ports
+          file: ports/wasm/Dockerfile
           tags: rombundler-wasm
           load: true
           provenance: false

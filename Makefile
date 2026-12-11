@@ -2,7 +2,7 @@
 PORT ?= linux
 CORE ?= dummy
 PYTHON ?= python3
-PORT_DIRS := $(sort $(patsubst ports/%/,%,$(dir $(wildcard ports/*/platform.cmake))))
+PORT_DIRS := $(sort $(patsubst ports/%/cmake/platform.cmake,%,$(wildcard ports/*/cmake/platform.cmake)))
 PORTS := $(foreach id,$(PORT_DIRS),$(if $(wildcard ports/$(id)/Makefile),$(id)))
 BUILD_PORT = $(if $(filter $@,$(PORTS)),$@,$(PORT))
 PORT_DIR = ports/$(BUILD_PORT)

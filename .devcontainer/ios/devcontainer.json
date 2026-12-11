@@ -1,8 +1,8 @@
 {
   "name": "ROMBundler iOS (osxcross)",
   "build": {
-    "dockerfile": "../../docker/Dockerfile.ios",
-    "context": "../../docker",
+    "dockerfile": "../../ports/ios/Dockerfile",
+    "context": "../../ports",
     "options": [
       "--platform=linux/amd64"
     ]

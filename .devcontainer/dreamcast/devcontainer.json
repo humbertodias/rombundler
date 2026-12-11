@@ -1,8 +1,8 @@
 {
   "name": "ROMBundler Dreamcast (KallistiOS)",
   "build": {
-    "dockerfile": "../../docker/Dockerfile.dreamcast",
-    "context": "../../docker",
+    "dockerfile": "../../ports/dreamcast/Dockerfile",
+    "context": "../../ports",
     "options": [
       "--platform=linux/amd64"
     ]

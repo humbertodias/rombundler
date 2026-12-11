@@ -1,4 +1,4 @@
-PORT_TOOLCHAIN := cmake/toolchains/pspdev.cmake
+PORT_TOOLCHAIN := ports/psp/cmake/pspdev.cmake
 PORT_ROM_VAR := ROMBUNDLER_PSP_ROM
 
 include port.mk

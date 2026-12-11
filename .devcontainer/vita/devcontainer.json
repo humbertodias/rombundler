@@ -1,8 +1,8 @@
 {
   "name": "ROMBundler Vita (vitasdk)",
   "build": {
-    "dockerfile": "../../docker/Dockerfile.vita",
-    "context": "../../docker"
+    "dockerfile": "../../ports/vita/Dockerfile",
+    "context": "../../ports"
   },
   "workspaceFolder": "/src",
   "workspaceMount": "source=${localWorkspaceFolder},target=/src,type=bind,consistency=cached",

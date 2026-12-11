@@ -1,8 +1,8 @@
 {
   "name": "ROMBundler Zeebo (arm-none-eabi)",
   "build": {
-    "dockerfile": "../../docker/Dockerfile.zeebo",
-    "context": "../../docker",
+    "dockerfile": "../../ports/zeebo/Dockerfile",
+    "context": "../../ports",
     "options": [
       "--platform=linux/amd64"
     ]

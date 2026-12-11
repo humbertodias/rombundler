@@ -50,7 +50,7 @@ set_target_properties (rombundler PROPERTIES
 
 set (_rom "${ROMBUNDLER_APPLE_ROM}")
 if (NOT _rom AND NOT ROMBUNDLER_CORE_LIBRARY)
-  set (_rom "${CMAKE_SOURCE_DIR}/src/platforms/switch/romfs/dummy.bin")
+  set (_rom "${CMAKE_SOURCE_DIR}/assets/dummy.bin")
 endif ()
 set (_resources "${CMAKE_CURRENT_BINARY_DIR}/resources")
 file (MAKE_DIRECTORY "${_resources}")
@@ -71,7 +71,7 @@ set (ROMBUNDLER_INSTALL_PLATFORM "${CMAKE_SYSTEM_NAME} ARM64")
 set (ROMBUNDLER_INSTALL_STEPS "Sign ROMBundler.app before installing on a device.")
 set (ROMBUNDLER_INSTALL_DATA "The application stores saves in its private app data directory.")
 set (ROMBUNDLER_INSTALL_LAYOUT "Unsigned .app with a static libretro core.")
-rombundler_package_dist (FILES "${CMAKE_SOURCE_DIR}/doc/${_doc_platform}.md" "${_platform}/toolchain.LICENSE")
+rombundler_package_dist (FILES "${CMAKE_SOURCE_DIR}/ports/${_doc_platform}/docs/${_doc_platform}.md" "${_platform}/toolchain.LICENSE")
 
 add_custom_command (
   OUTPUT "${STAGE_DIR}/ROMBundler.app/Info.plist"

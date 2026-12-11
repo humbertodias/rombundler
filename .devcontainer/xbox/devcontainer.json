@@ -1,8 +1,8 @@
 {
   "name": "ROMBundler Xbox (nxdk)",
   "build": {
-    "dockerfile": "../../docker/Dockerfile.xbox",
-    "context": "../../docker",
+    "dockerfile": "../../ports/xbox/Dockerfile",
+    "context": "../../ports",
     "options": [
       "--platform=linux/amd64"
     ]

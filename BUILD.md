@@ -26,6 +26,8 @@ Set `CORE` to a name in [`cores.env`](cores.env) to compile a static core in the
 
 Each command runs CMake inside the corresponding toolchain image. The existing CMake presets remain available for direct use. Desktop links GLFW and OpenAL-Soft statically. WASM uses Emscripten ports. Output is the folder `dist/ROMBundler-<port>-<core>-<arch>/` (`core` defaults to `dummy`). The PS4 build writes ROMBundler.pkg and the PS5 build writes `rombundler-ps5-title.zip` in that folder. If the BennuGD64 toolchain image is already installed, reuse it with `SKIP_DOCKER_BUILD=1 ROMBUNDLER_PS5_IMAGE=bennugd64-ps5 make build PORT=ps5`.
 
+Make refreshes a CMake cache that still points to a toolchain in the old layout. With direct CMake, run `cmake --fresh --preset <name>` once for an existing build directory.
+
 ### Toolchain shell
 
 Run `make shell PORT=psp` to enter the toolchain container with the repository mounted at `/src`. The command prints the CMake invocation for that port. `sdk` is an alias for `shell`.
@@ -41,14 +43,19 @@ Use a lowercase ID made of letters and digits. Put the port's files in the follo
 - `ports/<id>/Makefile` declares the frontend toolchain and ROM support.
 - `ports/<id>/makefile.libretro` declares libretro recipes for ports that build cores from the catalog.
 - `ports/<id>/port.mk` holds shared settings, including CI targets, for ports with libretro.
-- `ports/<id>/platform.cmake` selects the CMake frontend and sets the bundle platform and architecture.
-- `docker/Dockerfile.<id>` provides the toolchain image.
+- `ports/<id>/cmake/` contains the platform descriptor, toolchains, frontend rules, and any named presets. Register `cmake/CMakePresets.json` in the root `CMakePresets.json`.
+- `ports/<id>/src/` contains platform-specific source code and headers.
+- `ports/<id>/assets/` contains configuration templates and files included in the bundle.
+- `ports/<id>/scripts/` contains tools used by the port's build or packaging steps.
+- `ports/<id>/packaging/` contains packaging projects such as Android's Gradle project.
+- `ports/<id>/Dockerfile` provides the toolchain image, with `ports/` as the build context.
+- `ports/<id>/docs/` contains port documentation and licenses that can be shipped with the bundle.
 - `.devcontainer/<id>/devcontainer.json` exposes the toolchain in the editor's configuration picker.
 
 For example, save this as `ports/example/Makefile`:
 
 ```make
-PORT_TOOLCHAIN := cmake/toolchains/example.cmake
+PORT_TOOLCHAIN := ports/example/cmake/example.toolchain.cmake
 PORT_ROM_VAR := ROMBUNDLER_EXAMPLE_ROM
 PORT_LOCAL_DOCKER_PLATFORM := linux/amd64
 CI_ARTIFACT := example-powerpc
@@ -60,7 +67,7 @@ A single CI target needs only `CI_ARTIFACT`. The defaults are `ubuntu-24.04`, 90
 
 A libretro port adds `makefile.libretro` and `port.mk` in the same directory. Put shared image settings, core compatibility and CI targets in `port.mk`. Include it before the shared rules in both entry Makefiles. The frontend uses `include ../../mk/port.mk ../../mk/frontend.mk`, and libretro uses `include ../../mk/port.mk ../../mk/libretro.mk`. Set `PORT_MAKE_PLATFORM` and any `PORT_CORE_MAKE_FLAGS` in `makefile.libretro`. An empty `PORT_ALLOWED_CORES` in `port.mk` enables the full catalog. The shared rules get the platform ID from the directory name.
 
-For a new port that requires explicit CMake selection, put this guard at the top of its platform module:
+For a new port that requires explicit CMake selection, put this guard at the top of `cmake/platform.cmake`:
 
 ```cmake
 if (NOT ROMBUNDLER_PORT)
@@ -69,7 +76,7 @@ endif ()
 
 set (ROMBUNDLER_PORT_OS "Example")
 set (ROMBUNDLER_ARCH "powerpc")
-set (ROMBUNDLER_PLATFORM_FILE "${CMAKE_SOURCE_DIR}/cmake/platforms/Example.cmake")
+set (ROMBUNDLER_PLATFORM_FILE "${CMAKE_CURRENT_LIST_DIR}/frontend.cmake")
 ```
 
 Run `make -C ports/<id>` to build the frontend. Use `make -C ports/<id> -f makefile.libretro CORE=<name>` for a standalone core build. The `all` matrix discovers the descriptor automatically. To expose the port as an individual choice in GitHub's manual dropdowns, add its ID to the relevant workflows' `workflow_dispatch` options.
@@ -114,4 +121,4 @@ CI: [`.github/workflows/cores.yml`](.github/workflows/cores.yml) — manual runs
 
 Manual [CI](.github/workflows/ci.yml) and [CD](.github/workflows/cd.yml) runs offer a platform dropdown. CI defaults to `all`. CD defaults to `ps5` with the HAMOOPI core. Choose `switch`, `ps4`, or `ps5` when building HAMOOPI. Push, pull request, and release builds continue to target all platforms with the demo core. The CD job for WASM side modules runs for `wasm`, `all`, and releases.
 
-Per-port notes: [doc/desktop.md](doc/desktop.md), [doc/switch.md](doc/switch.md), [doc/vita.md](doc/vita.md), [doc/ps4.md](doc/ps4.md), [doc/ps5.md](doc/ps5.md), [doc/wasm.md](doc/wasm.md).
+Per-port notes: [doc/desktop.md](doc/desktop.md), [ports/switch/docs/switch.md](ports/switch/docs/switch.md), [ports/vita/docs/vita.md](ports/vita/docs/vita.md), [ports/ps4/docs/ps4.md](ports/ps4/docs/ps4.md), [ports/ps5/docs/ps5.md](ports/ps5/docs/ps5.md), [ports/wasm/docs/wasm.md](ports/wasm/docs/wasm.md).

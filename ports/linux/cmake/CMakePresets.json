@@ -1,0 +1,20 @@
+{
+  "version": 6,
+  "include": [
+    "../../../cmake/BasePresets.json"
+  ],
+  "configurePresets": [
+    {
+      "name": "linux",
+      "inherits": "base",
+      "displayName": "Linux host",
+      "binaryDir": "${sourceDir}/build-linux"
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "linux",
+      "configurePreset": "linux"
+    }
+  ]
+}

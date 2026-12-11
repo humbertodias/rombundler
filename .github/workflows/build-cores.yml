@@ -42,8 +42,8 @@ jobs:
       - name: Build toolchain image
         uses: docker/build-push-action@v6
         with:
-          context: docker
-          file: docker/Dockerfile.${{ inputs.port }}
+          context: ports
+          file: ports/${{ inputs.port }}/Dockerfile
           tags: rombundler-${{ inputs.port }}
           load: true
           provenance: false

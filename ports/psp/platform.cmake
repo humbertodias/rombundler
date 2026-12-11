@@ -1,7 +1,0 @@
-if (NOT ROMBUNDLER_PORT AND NOT (PLATFORM_PSP))
-  return ()
-endif ()
-
-set (ROMBUNDLER_PORT_OS "PSP")
-set (ROMBUNDLER_ARCH "mips")
-set (ROMBUNDLER_PLATFORM_FILE "${CMAKE_SOURCE_DIR}/cmake/platforms/PSP.cmake")

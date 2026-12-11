@@ -1,0 +1,21 @@
+{
+  "version": 6,
+  "include": [
+    "../../../cmake/BasePresets.json"
+  ],
+  "configurePresets": [
+    {
+      "name": "xbox",
+      "inherits": "base",
+      "displayName": "Xbox (nxdk)",
+      "binaryDir": "${sourceDir}/build-xbox",
+      "toolchainFile": "${sourceDir}/ports/xbox/cmake/nxdk.cmake"
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "xbox",
+      "configurePreset": "xbox"
+    }
+  ]
+}

@@ -19,8 +19,8 @@ ifneq ($(PORT_PRESET),)
 CMAKE_CONFIGURE := --preset $(PORT_PRESET)$(if $(PORT_VARIANT),-$(PORT_VARIANT))
 CMAKE_BUILD := --build --preset $(PORT_PRESET)$(if $(PORT_VARIANT),-$(PORT_VARIANT))
 else
-VARIANT_TOOLCHAIN := $(if $(PORT_VARIANT),$(wildcard $(PORT_VARIANT).toolchain.cmake))
-CMAKE_TOOLCHAIN := $(if $(VARIANT_TOOLCHAIN),ports/$(PORT)/$(PORT_VARIANT).toolchain.cmake,$(PORT_TOOLCHAIN))
+VARIANT_TOOLCHAIN := $(if $(PORT_VARIANT),$(wildcard cmake/$(PORT_VARIANT).toolchain.cmake))
+CMAKE_TOOLCHAIN := $(if $(VARIANT_TOOLCHAIN),ports/$(PORT)/$(VARIANT_TOOLCHAIN),$(PORT_TOOLCHAIN))
 CMAKE_CONFIGURE := -S /src -B /src/build-$(BUILD_TARGET) -G "$(PORT_GENERATOR)" -DCMAKE_BUILD_TYPE=Release -DROMBUNDLER_PORT=$(PORT) $(if $(CMAKE_TOOLCHAIN),-DCMAKE_TOOLCHAIN_FILE="/src/$(CMAKE_TOOLCHAIN)")
 CMAKE_BUILD := --build /src/build-$(BUILD_TARGET)
 endif
@@ -86,7 +86,13 @@ build: prepare-image
 	  rom_path="/rom/$$(basename "$$rom")"; set -- "$$@" -v "$$rom:$$rom_path:ro"; \
 	fi; \
 	if [ "$(LOADER)" = 1 ]; then name=loader; fi; \
-	$(DOCKER_RUN) -w /src "$$@" "$(IMAGE)" cmake $(CMAKE_CONFIGURE) \
+	fresh=; \
+	for system in "$(ROOT)/build-$(BUILD_TARGET)/CMakeFiles/"*/CMakeSystem.cmake; do \
+	  [ -f "$$system" ] || continue; \
+	  toolchain=$$(sed -n 's|^include("/src/\(.*\)")$$|\1|p' "$$system"); \
+	  if [ -n "$$toolchain" ] && [ ! -f "$(ROOT)/$$toolchain" ]; then fresh=--fresh; break; fi; \
+	done; \
+	$(DOCKER_RUN) -w /src "$$@" "$(IMAGE)" cmake $$fresh $(CMAKE_CONFIGURE) \
 	  "-DROMBUNDLER_VERSION=$(VERSION_LABEL)" "-DROMBUNDLER_CORE_NAME=$$name" \
 	  "-DROMBUNDLER_CORE_LIBRARY=$$core_path" \
 	  $(if $(PORT_ROM_VAR),"-D$(PORT_ROM_VAR)=$$rom_path") \

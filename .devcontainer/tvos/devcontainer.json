@@ -1,8 +1,8 @@
 {
   "name": "ROMBundler tvOS (osxcross)",
   "build": {
-    "dockerfile": "../../docker/Dockerfile.tvos",
-    "context": "../../docker",
+    "dockerfile": "../../ports/tvos/Dockerfile",
+    "context": "../../ports",
     "options": [
       "--platform=linux/amd64"
     ]

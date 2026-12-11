@@ -1,8 +1,8 @@
 {
   "name": "ROMBundler Wii (devkitPPC)",
   "build": {
-    "dockerfile": "../../docker/Dockerfile.wii",
-    "context": "../../docker",
+    "dockerfile": "../../ports/wii/Dockerfile",
+    "context": "../../ports",
     "options": [
       "--platform=linux/amd64"
     ]

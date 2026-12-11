@@ -153,7 +153,7 @@ on:
       - 'ports/*/Makefile'
       - 'ports/*/makefile.libretro'
       - 'ports/*/port.mk'
-      - 'docker/Dockerfile.*'
+      - 'ports/*/Dockerfile'
       - .github/workflows/cores.yml
       - .github/workflows/build-cores.yml
 

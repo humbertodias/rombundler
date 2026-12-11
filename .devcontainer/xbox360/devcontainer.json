@@ -1,8 +1,8 @@
 {
   "name": "ROMBundler Xbox 360 (libxenon)",
   "build": {
-    "dockerfile": "../../docker/Dockerfile.xbox360",
-    "context": "../../docker",
+    "dockerfile": "../../ports/xbox360/Dockerfile",
+    "context": "../../ports",
     "options": [
       "--platform=linux/amd64"
     ]

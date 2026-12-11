@@ -1,8 +1,8 @@
 {
   "name": "ROMBundler PS5 (payload SDK)",
   "build": {
-    "dockerfile": "../../docker/Dockerfile.ps5",
-    "context": "../../docker"
+    "dockerfile": "../../ports/ps5/Dockerfile",
+    "context": "../../ports"
   },
   "workspaceFolder": "/src",
   "workspaceMount": "source=${localWorkspaceFolder},target=/src,type=bind,consistency=cached",

@@ -1,8 +1,8 @@
 {
   "name": "ROMBundler PS4 (OpenOrbis)",
   "build": {
-    "dockerfile": "../../docker/Dockerfile.ps4",
-    "context": "../../docker",
+    "dockerfile": "../../ports/ps4/Dockerfile",
+    "context": "../../ports",
     "options": [
       "--platform=linux/amd64"
     ]

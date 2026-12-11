@@ -1,4 +1,4 @@
-PORT_TOOLCHAIN := ports/android/android.toolchain.cmake
+PORT_TOOLCHAIN := ports/android/cmake/android.toolchain.cmake
 PORT_ROM_VAR := ROMBUNDLER_ANDROID_ROM
 PORT_LOCAL_DOCKER_PLATFORM := linux/amd64
 
