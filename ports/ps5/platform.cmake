@@ -1,0 +1,7 @@
+if (NOT ROMBUNDLER_PORT AND NOT (ROMBUNDLER_PS5))
+  return ()
+endif ()
+
+set (ROMBUNDLER_PORT_OS "PS5")
+set (ROMBUNDLER_ARCH "x86_64")
+set (ROMBUNDLER_PLATFORM_FILE "${CMAKE_SOURCE_DIR}/cmake/platforms/PlayStation5.cmake")
