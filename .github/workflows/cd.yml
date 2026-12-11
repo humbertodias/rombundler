@@ -16,7 +16,9 @@ on:
           - pandora
           - windows
           - macos
+          - android
           - ios
+          - tvos
           - switch
           - xbox360
           - xbox

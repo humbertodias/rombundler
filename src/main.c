@@ -1,6 +1,6 @@
 #ifdef ROMBUNDLER_SDL_MAIN_HEADER
 #include ROMBUNDLER_SDL_MAIN_HEADER
-#elif defined(ROMBUNDLER_APPLE_MOBILE)
+#elif defined(ROMBUNDLER_APPLE_MOBILE) || defined(ROMBUNDLER_ANDROID)
 #include <SDL3/SDL_main.h>
 #endif
 #include <stdio.h>
