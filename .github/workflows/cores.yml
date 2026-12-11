@@ -20,6 +20,7 @@ on:
           - psp
           - ps4
           - ps5
+          - pandora
           - wasm
       core:
         description: "Libretro core (dummy = skip; all = every name in cores.env)"
