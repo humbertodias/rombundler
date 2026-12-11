@@ -1,0 +1,21 @@
+{
+  "version": 6,
+  "include": [
+    "../../shared/cmake/BasePresets.json"
+  ],
+  "configurePresets": [
+    {
+      "name": "xbox360",
+      "inherits": "base",
+      "displayName": "Xbox 360 (libXenon)",
+      "binaryDir": "${sourceDir}/build/xbox360",
+      "toolchainFile": "${sourceDir}/ports/xbox360/cmake/libxenon.cmake"
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "xbox360",
+      "configurePreset": "xbox360"
+    }
+  ]
+}

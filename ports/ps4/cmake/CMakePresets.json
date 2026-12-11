@@ -1,0 +1,22 @@
+{
+  "version": 6,
+  "include": [
+    "../../shared/cmake/BasePresets.json"
+  ],
+  "configurePresets": [
+    {
+      "name": "ps4",
+      "inherits": "base",
+      "generator": "Unix Makefiles",
+      "displayName": "PlayStation 4 (OpenOrbis homebrew)",
+      "binaryDir": "${sourceDir}/build/ps4",
+      "toolchainFile": "${sourceDir}/ports/ps4/cmake/ps4dev.cmake"
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "ps4",
+      "configurePreset": "ps4"
+    }
+  ]
+}

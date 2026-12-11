@@ -1,0 +1,21 @@
+{
+  "version": 6,
+  "include": [
+    "../../shared/cmake/BasePresets.json"
+  ],
+  "configurePresets": [
+    {
+      "name": "ps5",
+      "inherits": "base",
+      "displayName": "PlayStation 5 (Prospero native homebrew)",
+      "binaryDir": "${sourceDir}/build/ps5",
+      "toolchainFile": "${sourceDir}/ports/ps5/cmake/ps5dev.cmake"
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "ps5",
+      "configurePreset": "ps5"
+    }
+  ]
+}

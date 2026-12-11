@@ -1,0 +1,21 @@
+{
+  "version": 6,
+  "include": [
+    "../../shared/cmake/BasePresets.json"
+  ],
+  "configurePresets": [
+    {
+      "name": "windows",
+      "inherits": "base",
+      "displayName": "Windows x86_64 (MinGW-w64)",
+      "binaryDir": "${sourceDir}/build/windows",
+      "toolchainFile": "${sourceDir}/ports/windows/cmake/mingw-w64-x86_64.cmake"
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "windows",
+      "configurePreset": "windows"
+    }
+  ]
+}

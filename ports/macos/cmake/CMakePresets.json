@@ -1,0 +1,42 @@
+{
+  "version": 6,
+  "include": [
+    "../../shared/cmake/BasePresets.json"
+  ],
+  "configurePresets": [
+    {
+      "name": "macos",
+      "inherits": "base",
+      "displayName": "macOS host (native clang)",
+      "binaryDir": "${sourceDir}/build/macos"
+    },
+    {
+      "name": "macos-x86_64",
+      "inherits": "base",
+      "displayName": "macOS x86_64 (osxcross)",
+      "binaryDir": "${sourceDir}/build/macos-x86_64",
+      "toolchainFile": "${sourceDir}/ports/macos/cmake/osxcross-x86_64.cmake"
+    },
+    {
+      "name": "macos-arm64",
+      "inherits": "base",
+      "displayName": "macOS arm64 (osxcross)",
+      "binaryDir": "${sourceDir}/build/macos-arm64",
+      "toolchainFile": "${sourceDir}/ports/macos/cmake/osxcross-arm64.cmake"
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "macos",
+      "configurePreset": "macos"
+    },
+    {
+      "name": "macos-x86_64",
+      "configurePreset": "macos-x86_64"
+    },
+    {
+      "name": "macos-arm64",
+      "configurePreset": "macos-arm64"
+    }
+  ]
+}

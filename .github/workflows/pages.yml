@@ -33,8 +33,8 @@ jobs:
       - name: Build toolchain image
         uses: docker/build-push-action@v6
         with:
-          context: docker
-          file: docker/Dockerfile.wasm
+          context: ports
+          file: ports/wasm/Dockerfile
           tags: rombundler-wasm
           load: true
           provenance: false
@@ -45,7 +45,7 @@ jobs:
       - name: Build WASM loader
         env:
           SKIP_DOCKER_BUILD: "1"
-        run: bash build.sh wasm --loader
+        run: make -C ports/wasm loader
 
       - name: Stage site
         run: |

@@ -1,8 +1,8 @@
 {
   "name": "ROMBundler WASM (Emscripten)",
   "build": {
-    "dockerfile": "../../docker/Dockerfile.wasm",
-    "context": "../../docker"
+    "dockerfile": "../../ports/wasm/Dockerfile",
+    "context": "../../ports"
   },
   "workspaceFolder": "/src",
   "workspaceMount": "source=${localWorkspaceFolder},target=/src,type=bind,consistency=cached",

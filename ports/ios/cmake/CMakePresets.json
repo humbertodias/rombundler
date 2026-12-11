@@ -1,0 +1,32 @@
+{
+  "version": 6,
+  "include": [
+    "../../shared/cmake/BasePresets.json"
+  ],
+  "configurePresets": [
+    {
+      "name": "ios",
+      "inherits": "base",
+      "displayName": "iOS device (ARM64)",
+      "binaryDir": "${sourceDir}/build/ios",
+      "toolchainFile": "${sourceDir}/ports/ios/cmake/osxcross-ios.cmake"
+    },
+    {
+      "name": "ios-simulator",
+      "inherits": "base",
+      "displayName": "iOS Simulator (ARM64)",
+      "binaryDir": "${sourceDir}/build/ios-simulator",
+      "toolchainFile": "${sourceDir}/ports/ios/cmake/osxcross-ios-simulator.cmake"
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "ios",
+      "configurePreset": "ios"
+    },
+    {
+      "name": "ios-simulator",
+      "configurePreset": "ios-simulator"
+    }
+  ]
+}

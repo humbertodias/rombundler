@@ -1,0 +1,4 @@
+PORT_MAKE_PLATFORM := wii
+
+include port.mk
+include ../shared/mk/port.mk ../shared/mk/libretro.mk

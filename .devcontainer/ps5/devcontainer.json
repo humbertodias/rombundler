@@ -1,0 +1,25 @@
+{
+  "name": "ROMBundler PS5 (payload SDK)",
+  "build": {
+    "dockerfile": "../../ports/ps5/Dockerfile",
+    "context": "../../ports"
+  },
+  "workspaceFolder": "/src",
+  "workspaceMount": "source=${localWorkspaceFolder},target=/src,type=bind,consistency=cached",
+  "remoteUser": "root",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "llvm-vs-code-extensions.vscode-clangd",
+        "ms-vscode.cmake-tools",
+        "twxs.cmake"
+      ]
+    },
+    "zed": {
+      "extensions": [
+        "dockerfile",
+        "make"
+      ]
+    }
+  }
+}

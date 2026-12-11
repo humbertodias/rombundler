@@ -11,6 +11,7 @@ save.srm
 dist/
 cores/
 .deps/
+/build/
 build-*/
 *.a
 *.bc

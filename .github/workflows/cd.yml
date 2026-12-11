@@ -40,9 +40,9 @@ on:
         options:
           - dummy
           - all
-          - 2048
+          - '2048'
           - 3dengine
-          - 81
+          - '81'
           - a5200
           - anarch
           - ardens
@@ -162,7 +162,8 @@ jobs:
     name: Plan cores
     runs-on: ubuntu-24.04
     outputs:
-      cores: ${{ steps.set.outputs.cores }}
+      builds: ${{ steps.set.outputs.builds }}
+      wasm_build: ${{ steps.set.outputs.wasm_build }}
     steps:
       - uses: actions/checkout@v4
       - id: set
@@ -171,105 +172,36 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           CORE_INPUT: ${{ inputs.core || 'dummy' }}
           PLATFORM: ${{ inputs.platform || 'all' }}
-        run: |
-          set -euo pipefail
-          ROOT="$PWD"
-          source ./cores.sh
-          if [[ "$EVENT_NAME" == "release" ]]; then
-            CORE_INPUT=dummy
-          fi
-          if [[ "$CORE_INPUT" == all ]] && port_has_only_dummy "$PLATFORM"; then
-            CORE_INPUT=dummy
-          fi
-          cores="$(core_matrix "$CORE_INPUT")"
-          if [[ "$CORE_INPUT" == all ]] && port_has_core_allowlist "$PLATFORM"; then
-            compatible=()
-            while IFS= read -r core; do
-              if core_supports_port "$PLATFORM" "$core"; then
-                compatible+=("$core")
-              fi
-            done < <(jq -r '.[]' <<< "$cores")
-            cores="$(core_matrix "${compatible[@]}")"
-          fi
-          printf 'cores=%s\n' "$cores" >> "$GITHUB_OUTPUT"
+        run: make --no-print-directory -s cd-plan >> "$GITHUB_OUTPUT"
 
   build:
     needs: plan
+    if: needs.plan.outputs.builds != '[]'
     strategy:
       fail-fast: false
       matrix:
-        core: ${{ fromJson(needs.plan.outputs.cores) }}
+        include: ${{ fromJSON(needs.plan.outputs.builds) }}
     uses: ./.github/workflows/ci.yml
     permissions:
       contents: write
     with:
       publish_release: ${{ github.event_name == 'release' }}
-      core: ${{ matrix.core == 'dummy' && '' || matrix.core }}
+      core: ${{ matrix.core }}
       platform: ${{ inputs.platform || 'all' }}
+      build_matrix: ${{ matrix.matrix }}
     secrets: inherit
 
   wasm-cores:
-    name: wasm ${{ matrix.core }}
-    if: ${{ github.event_name == 'release' || inputs.platform == 'all' || inputs.platform == 'wasm' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    name: wasm
+    needs: plan
+    if: needs.plan.outputs.wasm_build != 'null'
+    uses: ./.github/workflows/build-cores.yml
     permissions:
       contents: write
-    strategy:
-      fail-fast: false
-      matrix:
-        core:
-          - genesis_plus_gx
-          - snes9x2010
-          - zeebx
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Build toolchain image
-        uses: docker/build-push-action@v6
-        with:
-          context: docker
-          file: docker/Dockerfile.wasm
-          tags: rombundler-wasm
-          load: true
-          provenance: false
-          platforms: linux/amd64
-          cache-from: type=gha,scope=rombundler-wasm
-          cache-to: type=gha,mode=max,scope=rombundler-wasm
-
-      - name: Build side module
-        env:
-          SKIP_DOCKER_BUILD: "1"
-          CORE_NAME: ${{ matrix.core }}
-        run: |
-          set -euo pipefail
-          bash cores.sh wasm "${CORE_NAME}"
-          shopt -s nullglob
-          arts=(cores/wasm/*.a cores/wasm/*.bc)
-          if [[ ${#arts[@]} -eq 0 ]]; then
-            echo "no archive under cores/wasm/" >&2
-            exit 1
-          fi
-          for art in "${arts[@]}"; do
-            bash build.sh wasm --side-module "${art}"
-          done
-          ls -lh dist/*.wasm
-
-      - name: Upload
-        uses: actions/upload-artifact@v4
-        with:
-          name: wasm-${{ matrix.core }}
-          path: dist/*.wasm
-          if-no-files-found: error
-          retention-days: 14
-
-      - name: Upload Release Asset
-        if: ${{ github.event_name == 'release' }}
-        uses: alexellis/upload-assets@0.4.1
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        with:
-          asset_paths: '["./dist/*.wasm"]'
+    with:
+      port: ${{ fromJSON(needs.plan.outputs.wasm_build).port }}
+      runner: ${{ fromJSON(needs.plan.outputs.wasm_build).runner }}
+      docker_platforms: ${{ fromJSON(needs.plan.outputs.wasm_build).docker_platforms }}
+      cores: ${{ fromJSON(needs.plan.outputs.wasm_build).cores }}
+      upload_archive: false
+      publish_release: ${{ github.event_name == 'release' }}

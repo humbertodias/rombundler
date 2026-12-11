@@ -1,8 +1,8 @@
 {
   "name": "ROMBundler Linux",
   "build": {
-    "dockerfile": "../docker/Dockerfile.linux",
-    "context": "../docker"
+    "dockerfile": "../ports/linux/Dockerfile",
+    "context": "../ports"
   },
   "workspaceFolder": "/src",
   "workspaceMount": "source=${localWorkspaceFolder},target=/src,type=bind,consistency=cached",

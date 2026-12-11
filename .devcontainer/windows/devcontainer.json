@@ -1,8 +1,8 @@
 {
   "name": "ROMBundler Windows (MinGW)",
   "build": {
-    "dockerfile": "../../docker/Dockerfile.windows",
-    "context": "../../docker"
+    "dockerfile": "../../ports/windows/Dockerfile",
+    "context": "../../ports"
   },
   "workspaceFolder": "/src",
   "workspaceMount": "source=${localWorkspaceFolder},target=/src,type=bind,consistency=cached",

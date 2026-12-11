@@ -1,0 +1,21 @@
+{
+  "version": 6,
+  "include": [
+    "../../shared/cmake/BasePresets.json"
+  ],
+  "configurePresets": [
+    {
+      "name": "vita",
+      "inherits": "base",
+      "displayName": "PlayStation Vita (vitasdk)",
+      "binaryDir": "${sourceDir}/build/vita",
+      "toolchainFile": "${sourceDir}/ports/vita/cmake/vitasdk.cmake"
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "vita",
+      "configurePreset": "vita"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "version": 6,
+  "include": [
+    "../../shared/cmake/BasePresets.json"
+  ],
+  "configurePresets": [
+    {
+      "name": "ps3",
+      "inherits": "base",
+      "displayName": "PlayStation 3 (PSL1GHT)",
+      "binaryDir": "${sourceDir}/build/ps3",
+      "toolchainFile": "${sourceDir}/ports/ps3/cmake/ps3dev.cmake"
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "ps3",
+      "configurePreset": "ps3"
+    }
+  ]
+}

@@ -1,36 +1,35 @@
+# ROMBundler
+
 [![CI](https://github.com/humbertodias/rombundler/actions/workflows/ci.yml/badge.svg)](https://github.com/humbertodias/rombundler/actions/workflows/ci.yml)
 [![CD](https://github.com/humbertodias/rombundler/actions/workflows/cd.yml/badge.svg)](https://github.com/humbertodias/rombundler/actions/workflows/cd.yml)
 [![Pages](https://github.com/humbertodias/rombundler/actions/workflows/pages.yml/badge.svg)](https://github.com/humbertodias/rombundler/actions/workflows/pages.yml)
 [![Demo](https://img.shields.io/badge/demo-play_in_browser-0E8A16)](https://humbertodias.github.io/rombundler/)
 ![GitHub all downloads](https://img.shields.io/github/downloads/humbertodias/rombundler/total)
 
-# ROMBundler
+Ship a Libretro core and a ROM as one package. Configure it with `config.ini`.
 
-Ship a libretro core and a ROM as one package.
+See the [build instructions](BUILD.md). Based on [nanoarch](https://github.com/heuripedes/nanoarch).
 
-Based on [nanoarch](https://github.com/heuripedes/nanoarch). Configured with `config.ini` instead of command-line flags.
+<details>
+<summary>Platform guides</summary>
 
-## Usage
+- [Desktop](ports/shared/docs/desktop.md) (Linux, Windows, macOS)
+- [Android](ports/android/docs/android.md)
+- [Nintendo Switch](ports/switch/docs/switch.md)
+- [PlayStation Portable](ports/psp/docs/psp.md)
+- [PlayStation Vita](ports/vita/docs/vita.md)
+- [iOS](ports/ios/docs/ios.md)
+- [Pandora](ports/pandora/docs/pandora.md)
+- [Xbox 360](ports/xbox360/docs/xbox360.md)
+- [Dreamcast](ports/dreamcast/docs/dreamcast.md)
+- [Xbox](ports/xbox/docs/xbox.md)
+- [Nintendo Wii](ports/wii/docs/wii.md)
+- [Zeebo](ports/zeebo/docs/zeebo.md)
+- [PlayStation 2](ports/ps2/docs/ps2.md)
+- [PlayStation 3](ports/ps3/docs/ps3.md)
+- [PlayStation 4](ports/ps4/docs/ps4.md)
+- [PlayStation 5](ports/ps5/docs/ps5.md)
+- [tvOS](ports/tvos/docs/tvos.md)
+- [WebAssembly](ports/wasm/docs/wasm.md)
 
-- [Desktop](doc/desktop.md) (Linux, Windows, macOS)
-- [Android](doc/android.md)
-- [Nintendo Switch](doc/switch.md)
-- [PlayStation Portable](doc/psp.md)
-- [PlayStation Vita](doc/vita.md)
-- [iOS](doc/ios.md)
-- [Pandora](doc/pandora.md)
-- [Xbox 360](doc/xbox360.md)
-- [Dreamcast](doc/dreamcast.md)
-- [Xbox](doc/xbox.md)
-- [Nintendo Wii](doc/wii.md)
-- [Zeebo](doc/zeebo.md)
-- [PlayStation 2](doc/ps2.md)
-- [PlayStation 3](doc/ps3.md)
-- [PlayStation 4](doc/ps4.md)
-- [PlayStation 5](doc/ps5.md)
-- [tvOS](doc/tvos.md)
-- [WebAssembly](doc/wasm.md)
-
-## Build
-
-See [BUILD.md](BUILD.md)
+</details>
