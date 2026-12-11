@@ -19,6 +19,7 @@ on:
           - vita
           - psp
           - ps4
+          - ps2
           - ps5
           - pandora
           - wasm
