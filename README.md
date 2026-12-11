@@ -16,6 +16,7 @@ Based on [nanoarch](https://github.com/heuripedes/nanoarch). Configured with `co
 - [Nintendo Switch](doc/switch.md)
 - [PlayStation Vita](doc/vita.md)
 - [Pandora](doc/pandora.md)
+- [Xbox 360](doc/xbox360.md)
 - [Xbox](doc/xbox.md)
 - [Zeebo](doc/zeebo.md)
 - [PlayStation 3](doc/ps3.md)
