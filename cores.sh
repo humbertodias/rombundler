@@ -108,6 +108,8 @@ core_matrix() {
 
 core_supports_port() {
 	case "$1:$(core_normalize_key "$2")" in
+		zeebo:DUMMY) return 0 ;;
+		zeebo:*) return 1 ;;
 		ps4:HAMOOPI|ps4:DUMMY) return 0 ;;
 		ps4:*|vita:HAMOOPI|wasm:HAMOOPI) return 1 ;;
 		*) return 0 ;;
