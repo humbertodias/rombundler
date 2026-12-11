@@ -12,7 +12,7 @@
 #include "libretro.h"
 #include "platform.h"
 
-#ifdef ROMBUNDLER_PS5
+#if defined(ROMBUNDLER_PS5) || defined(ROMBUNDLER_DREAMCAST)
 #include <ctype.h>
 #include <sys/stat.h>
 #endif
@@ -138,7 +138,7 @@ RB_KEEP char *filestream_gets(RFILE *stream, char *s, size_t len)
 	return fgets(s, (int)len, stream);
 }
 
-#ifdef ROMBUNDLER_PS5
+#if defined(ROMBUNDLER_PS5) || defined(ROMBUNDLER_DREAMCAST)
 /* Portable static cores can leave these libretro-common helpers to the frontend. */
 __attribute__((weak)) void path_vfs_init(const struct retro_vfs_interface_info *vfs_info)
 {

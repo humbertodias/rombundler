@@ -109,7 +109,8 @@ core_matrix() {
 core_supports_port() {
 	case "$1:$(core_normalize_key "$2")" in
 		ps4:HAMOOPI|ps4:DUMMY) return 0 ;;
-		ps4:*|vita:HAMOOPI|wasm:HAMOOPI) return 1 ;;
+		dreamcast:DUMMY|dreamcast:FCEUMM) return 0 ;;
+		dreamcast:*|ps4:*|vita:HAMOOPI|wasm:HAMOOPI) return 1 ;;
 		*) return 0 ;;
 	esac
 }
@@ -150,6 +151,9 @@ core_assemble_cmd() {
 				cmd+=" TARGET=$(printf '%s' "${CORE_KEY}" | tr '[:upper:]' '[:lower:]')_libretro_ps5.a"
 			fi
 		fi
+		if [[ "$PORT" == "dreamcast" ]]; then
+			cmd+=" CC=kos-cc AR=kos-ar STATIC_LINKING=1 fpic= TARGET=fceumm_libretro_dreamcast.a"
+		fi
 		if [[ "${cmd}" != *" -j"* ]]; then
 			cmd+=' -j$(nproc)'
 		fi
@@ -160,6 +164,9 @@ core_assemble_cmd() {
 			cmd="emmake ${cmd}"
 		fi
 	elif [[ "${cmd}" == cmake\ * ]]; then
+		if [[ "$PORT" == "dreamcast" ]]; then
+			cmd+=" CC=kos-cc AR=kos-ar STATIC_LINKING=1 fpic= TARGET=fceumm_libretro_dreamcast.a"
+		fi
 		if [[ "${cmd}" != *" -j"* ]]; then
 			cmd+=' -j$(nproc)'
 		fi
@@ -204,7 +211,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 cd "${ROOT}"
 
-USAGE="usage: $0 switch|vita|ps4|ps5|wasm <core_name>
+USAGE="usage: $0 switch|dreamcast|vita|ps4|ps5|wasm <core_name>
 examples:
   $0 switch genesis_plus_gx
   $0 vita genesis
@@ -220,6 +227,7 @@ if [[ -z "${PORT}" || -z "${RAW}" ]]; then
 fi
 
 case "${PORT}" in
+	dreamcast) MAKE_PLATFORM=unix ;;
 	switch) MAKE_PLATFORM=libnx ;;
 	vita) MAKE_PLATFORM=vita ;;
 	ps4) MAKE_PLATFORM=orbis ;;
@@ -264,7 +272,7 @@ elif [[ "${PORT}" == "ps4" ]]; then
 	IMAGE="${ROMBUNDLER_PS4_IMAGE:-${IMAGE}}"
 fi
 DOCKER_PLATFORM=()
-if [[ "${PORT}" == "switch" || "${PORT}" == "wasm" || "${PORT}" == "ps4" ]]; then
+if [[ "${PORT}" == "switch" || "${PORT}" == "wasm" || "${PORT}" == "dreamcast" || "${PORT}" == "ps4" ]]; then
 	DOCKER_PLATFORM=(--platform linux/amd64)
 fi
 

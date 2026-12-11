@@ -18,6 +18,7 @@ on:
           - windows
           - macos
           - switch
+          - dreamcast
           - vita
           - ps4
           - ps5
@@ -68,6 +69,9 @@ jobs:
           if [[ "$PLATFORM" == all ]] && ! core_supports_port ps4 "$core"; then
             echo "$core has no PS4 recipe. Excluding PS4 from the all-platform build."
             matrix="$(jq -c '.include |= map(select(.platform != "ps4"))' <<< "$matrix")"
+          fi
+          if [[ "$PLATFORM" == all ]] && ! core_supports_port dreamcast "$core"; then
+            matrix="$(jq -c '.include |= map(select(.platform != "dreamcast"))' <<< "$matrix")"
           fi
           ports="$(jq -r '.include[].platform' <<< "$matrix" | sort -u)"
           while IFS= read -r port; do
@@ -133,7 +137,7 @@ jobs:
           core_slug=dummy
           if [[ "${CORE_KEY}" != "dummy" ]]; then
             case "${{ matrix.platform }}" in
-              switch|vita|ps4|ps5|wasm)
+              switch|dreamcast|vita|ps4|ps5|wasm)
                 args+=(--fetch-core "${CORE_KEY}")
                 core_slug="${CORE_KEY}"
                 ;;
