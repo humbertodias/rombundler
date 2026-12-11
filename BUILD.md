@@ -74,6 +74,8 @@ set (ROMBUNDLER_PLATFORM_FILE "${CMAKE_SOURCE_DIR}/cmake/platforms/Example.cmake
 
 Run `make -C ports/<id>` to build the frontend. Use `make -C ports/<id> -f makefile.libretro CORE=<name>` for a standalone core build. The `all` matrix discovers the descriptor automatically. To expose the port as an individual choice in GitHub's manual dropdowns, add its ID to the relevant workflows' `workflow_dispatch` options.
 
+CI checks the manual dropdowns against the port metadata and `cores.env`. The Cores platform dropdown lists ports with standalone Libretro builds. Run `make check-dropdowns` locally with PyYAML installed for the selected Python interpreter.
+
 ## Local CMake
 
 With a host toolchain, CMake 3.24+, and Ninja:

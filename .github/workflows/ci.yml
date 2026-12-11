@@ -65,6 +65,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         if: inputs.build_matrix == ''
+      - name: Check workflow dropdowns
+        if: inputs.build_matrix == ''
+        run: |
+          python3 -m venv "$RUNNER_TEMP/dropdown-check"
+          "$RUNNER_TEMP/dropdown-check/bin/python" -m pip install PyYAML==6.0.3
+          make check-dropdowns PYTHON="$RUNNER_TEMP/dropdown-check/bin/python"
       - id: select
         env:
           PLATFORM: ${{ inputs.platform || 'all' }}

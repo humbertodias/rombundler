@@ -10,7 +10,7 @@ CORE_DIR = ports/$(PORT)
 export PLATFORM CORE CORE_INPUT EVENT_NAME
 export REGISTRY_MAKE := $(MAKE)
 
-.PHONY: help build image shell sdk loader side-module libretro upload-path metadata port-matrix ci-plan cd-plan cores-plan $(PORTS)
+.PHONY: help build image shell sdk loader side-module libretro upload-path metadata port-matrix ci-plan cd-plan cores-plan check-dropdowns $(PORTS)
 help:
 	@printf '%s\n' 'make <port> [CORE=<name>|CORE_LIB=<file>] [ROM=<file>] [VARIANT=<variant>]' \
 	  'make libretro PORT=<port> CORE=<name>' 'Ports: $(PORTS)'
@@ -30,3 +30,6 @@ metadata:
 
 port-matrix ci-plan cd-plan cores-plan:
 	@$(PYTHON) mk/registry.py $@
+
+check-dropdowns:
+	@$(PYTHON) -B mk/check_dropdowns.py

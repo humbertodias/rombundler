@@ -32,9 +32,9 @@ on:
         options:
           - dummy
           - all
-          - 2048
+          - '2048'
           - 3dengine
-          - 81
+          - '81'
           - a5200
           - anarch
           - ardens
