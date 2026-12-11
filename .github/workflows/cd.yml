@@ -168,7 +168,7 @@ jobs:
             CORE_INPUT=dummy
           fi
           cores="$(core_matrix "$CORE_INPUT")"
-          if [[ "$PLATFORM" == ps4 && "$CORE_INPUT" == all ]]; then
+          if [[ ( "$PLATFORM" == ps4 || "$PLATFORM" == android ) && "$CORE_INPUT" == all ]]; then
             compatible=()
             while IFS= read -r core; do
               if core_supports_port "$PLATFORM" "$core"; then
