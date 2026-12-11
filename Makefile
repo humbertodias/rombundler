@@ -20,8 +20,8 @@ build image shell sdk loader side-module $(PORTS):
 	+@$(MAKE) --no-print-directory -C "$(PORT_DIR)" $(if $(filter $@,$(PORTS)),build,$@) INPUT_DIR="$(CURDIR)"
 
 libretro upload-path:
-	@test -f "$(CORE_DIR)/makefile.libretro" || { echo 'No libretro makefile for $(PORT)' >&2; exit 1; }
-	+@$(MAKE) --no-print-directory -C "$(CORE_DIR)" -f makefile.libretro $(if $(filter libretro,$@),build,$@)
+	@test -f "$(CORE_DIR)/Makefile.libretro" || { echo 'No libretro makefile for $(PORT)' >&2; exit 1; }
+	+@$(MAKE) --no-print-directory -C "$(CORE_DIR)" -f Makefile.libretro $(if $(filter libretro,$@),build,$@)
 
 metadata:
 	+@set -e; for p in $(PORTS); do \

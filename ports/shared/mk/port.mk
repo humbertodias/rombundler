@@ -3,7 +3,7 @@
 override PORT := $(lastword $(notdir $(CURDIR)))
 ROOT := $(abspath ../..)
 FRONTEND_MAKEFILE := Makefile
-LIBRETRO_MAKEFILE := $(wildcard makefile.libretro)
+LIBRETRO_MAKEFILE := $(wildcard Makefile.libretro)
 
 include ../../versions.env
 

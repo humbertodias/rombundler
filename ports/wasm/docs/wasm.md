@@ -20,7 +20,7 @@ Open `http://localhost:8080/rombundler.html`. Drop the side module. **Run** enab
 Build a libretro core and link it as a side module:
 
 ```shell
-make -C ports/wasm -f makefile.libretro side-module CORE=genesis_plus_gx
+make -C ports/wasm -f Makefile.libretro side-module CORE=genesis_plus_gx
 ```
 
 That writes `dist/genesis_plus_gx_libretro_emscripten.wasm`. Drop it with the game (`.md` for Genesis). To link an existing archive compiled with Emscripten and `-fPIC`, use `make side-module PORT=wasm SIDE_MODULE=path/to/core.a`.

@@ -151,7 +151,7 @@ on:
       - 'ports/shared/mk/**'
       - cores.env
       - 'ports/*/Makefile'
-      - 'ports/*/makefile.libretro'
+      - 'ports/*/Makefile.libretro'
       - 'ports/*/port.mk'
       - 'ports/*/Dockerfile'
       - .github/workflows/cores.yml

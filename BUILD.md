@@ -16,7 +16,7 @@ Ports live in separate Docker images. GNU Make and [Docker](https://www.docker.c
 ```shell
 make -C ports/psp
 make -C ports/psp CORE=fceumm ROM=/path/to/game.nes
-make -C ports/psp -f makefile.libretro CORE=fceumm
+make -C ports/psp -f Makefile.libretro CORE=fceumm
 make -C ports/tvos VARIANT=simulator
 ```
 
@@ -41,7 +41,7 @@ Zed, VS Code, and Cursor can use [Dev Containers](https://containers.dev/) (`.de
 Use a lowercase ID made of letters and digits. Put the port's files in the following locations.
 
 - `ports/<id>/Makefile` declares the frontend toolchain and ROM support.
-- `ports/<id>/makefile.libretro` declares libretro recipes for ports that build cores from the catalog.
+- `ports/<id>/Makefile.libretro` declares libretro recipes for ports that build cores from the catalog.
 - `ports/<id>/port.mk` holds shared settings, including CI targets, for ports with libretro.
 - `ports/<id>/cmake/` contains the platform descriptor, toolchains, frontend rules, and any named presets. Register `cmake/CMakePresets.json` in the root `CMakePresets.json`.
 - `ports/<id>/src/` contains platform-specific source code and headers.
@@ -67,7 +67,7 @@ include ../shared/mk/port.mk ../shared/mk/frontend.mk
 
 A single CI target needs only `CI_ARTIFACT`. The defaults are `ubuntu-24.04`, 90 minutes and `linux/amd64`. Set `CI_RUNNER`, `CI_TIMEOUT` or `CI_DOCKER_PLATFORM` to override them. Use `CI_ROWS` for multiple targets. Each row contains artifact, runner, variant, timeout and Docker platform, separated by `|`. Separate rows with spaces.
 
-A libretro port adds `makefile.libretro` and `port.mk` in the same directory. Put shared image settings, core compatibility and CI targets in `port.mk`. Include it before the shared rules in both entry Makefiles. The frontend uses `include ../shared/mk/port.mk ../shared/mk/frontend.mk`, and libretro uses `include ../shared/mk/port.mk ../shared/mk/libretro.mk`. Set `PORT_MAKE_PLATFORM` and any `PORT_CORE_MAKE_FLAGS` in `makefile.libretro`. An empty `PORT_ALLOWED_CORES` in `port.mk` enables the full catalog. The shared rules get the platform ID from the directory name.
+A libretro port adds `Makefile.libretro` and `port.mk` in the same directory. Put shared image settings, core compatibility and CI targets in `port.mk`. Include it before the shared rules in both entry Makefiles. The frontend uses `include ../shared/mk/port.mk ../shared/mk/frontend.mk`, and libretro uses `include ../shared/mk/port.mk ../shared/mk/libretro.mk`. Set `PORT_MAKE_PLATFORM` and any `PORT_CORE_MAKE_FLAGS` in `Makefile.libretro`. An empty `PORT_ALLOWED_CORES` in `port.mk` enables the full catalog. The shared rules get the platform ID from the directory name.
 
 The Cores workflow calls `ci-build`, which uses the port's `CI_CORE_TARGET` and defaults to `build`. WASM selects `side-module`.
 
@@ -85,7 +85,7 @@ set (ROMBUNDLER_ARCH "powerpc")
 set (ROMBUNDLER_PLATFORM_FILE "${CMAKE_CURRENT_LIST_DIR}/frontend.cmake")
 ```
 
-Run `make -C ports/<id>` to build the frontend. Use `make -C ports/<id> -f makefile.libretro CORE=<name>` for a standalone core build. The `all` matrix discovers the descriptor automatically. To expose the port as an individual choice in GitHub's manual dropdowns, add its ID to the relevant workflows' `workflow_dispatch` options.
+Run `make -C ports/<id>` to build the frontend. Use `make -C ports/<id> -f Makefile.libretro CORE=<name>` for a standalone core build. The `all` matrix discovers the descriptor automatically. To expose the port as an individual choice in GitHub's manual dropdowns, add its ID to the relevant workflows' `workflow_dispatch` options.
 
 CI checks the manual dropdowns against the port metadata and `cores.env`. The Cores platform dropdown lists ports with standalone Libretro builds. Run `make check-dropdowns` locally with PyYAML installed for the selected Python interpreter.
 
