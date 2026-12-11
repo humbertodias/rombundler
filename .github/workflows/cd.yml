@@ -24,6 +24,7 @@ on:
           - xbox
           - zeebo
           - ps3
+          - psp
           - vita
           - ps4
           - ps5

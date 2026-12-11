@@ -17,6 +17,7 @@ on:
           - switch
           - wii
           - vita
+          - psp
           - ps4
           - ps5
           - wasm

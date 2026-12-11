@@ -15,6 +15,7 @@ Based on [nanoarch](https://github.com/heuripedes/nanoarch). Configured with `co
 - [Desktop](doc/desktop.md) (Linux, Windows, macOS)
 - [Android](doc/android.md)
 - [Nintendo Switch](doc/switch.md)
+- [PlayStation Portable](doc/psp.md)
 - [PlayStation Vita](doc/vita.md)
 - [iOS](doc/ios.md)
 - [Xbox 360](doc/xbox360.md)
