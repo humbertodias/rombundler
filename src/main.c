@@ -1,3 +1,6 @@
+#ifdef ROMBUNDLER_PS2
+#include <SDL2/SDL_main.h>
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdarg.h>
@@ -50,8 +53,13 @@ static void app_loaded(void)
 }
 
 int main(int argc, char *argv[]) {
+#ifdef ROMBUNDLER_PS2
+	if (argc > 0)
+		ps2_set_app_directory(argv[0]);
+#else
 	(void)argc;
 	(void)argv;
+#endif
 
 	cfg_defaults(&g_cfg);
 	if (!platform_boot(&g_cfg))

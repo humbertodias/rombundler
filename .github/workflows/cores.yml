@@ -16,6 +16,7 @@ on:
           - all
           - switch
           - vita
+          - ps2
           - ps4
           - ps5
           - wasm
@@ -146,6 +147,7 @@ on:
       - cores.env
       - docker/Dockerfile.switch
       - docker/Dockerfile.vita
+      - docker/Dockerfile.ps2
       - docker/Dockerfile.ps4
       - docker/Dockerfile.ps5
       - docker/Dockerfile.wasm
@@ -164,6 +166,7 @@ jobs:
       ports: ${{ steps.supported.outputs.ports }}
       switch: ${{ steps.supported.outputs.switch }}
       vita: ${{ steps.supported.outputs.vita }}
+      ps2: ${{ steps.supported.outputs.ps2 }}
       ps4: ${{ steps.supported.outputs.ps4 }}
       ps5: ${{ steps.supported.outputs.ps5 }}
       wasm: ${{ steps.supported.outputs.wasm }}
@@ -198,16 +201,16 @@ jobs:
           ROOT="$PWD"
           source ./cores.sh
           case "$PLATFORM" in
-            all|switch|vita|ps4|ps5|wasm) ;;
+            all|switch|vita|ps2|ps4|ps5|wasm) ;;
             *) echo "Unknown core build platform: $PLATFORM" >&2; exit 1 ;;
           esac
 
           requested="$(jq -r '.[]' <<< "$CORES")"
           ports=()
-          for port in switch vita ps4 ps5 wasm; do
+          for port in switch vita ps2 ps4 ps5 wasm; do
             [[ "$PLATFORM" == "all" || "$PLATFORM" == "$port" ]] || continue
             port_cores="$requested"
-            if [[ "$EVENT_NAME" == "push" && "$port" == "ps5" ]]; then
+            if [[ "$EVENT_NAME" == "push" && ( "$port" == "ps5" || "$port" == "ps2" ) ]]; then
               port_cores="$(core_select_one fceumm | tr '[:upper:]' '[:lower:]')"
             elif [[ "$EVENT_NAME" == "push" && "$port" == "ps4" ]]; then
               port_cores="$(core_select_one hamoopi | tr '[:upper:]' '[:lower:]')"
