@@ -18,6 +18,7 @@ on:
           - windows
           - macos
           - switch
+          - zeebo
           - ps3
           - vita
           - ps2
@@ -73,6 +74,10 @@ jobs:
           fi
           if [[ "$PLATFORM" == all ]] && ! core_supports_port ps2 "$core"; then
             matrix="$(jq -c '.include |= map(select(.platform != "ps2"))' <<< "$matrix")"
+          fi
+          if [[ "$PLATFORM" == all ]] && ! core_supports_port zeebo "$core"; then
+            echo "$core has no zeebo recipe. Excluding zeebo from the all-platform build."
+            matrix="$(jq -c '.include |= map(select(.platform != "zeebo"))' <<< "$matrix")"
           fi
           if [[ "$PLATFORM" == all ]] && ! core_supports_port ps3 "$core"; then
             echo "$core has no ps3 recipe. Excluding ps3 from the all-platform build."
