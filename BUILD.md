@@ -1,6 +1,6 @@
 # Building ROMBundler
 
-Ports live in separate Docker images. GNU Make and [Docker](https://www.docker.com/get-started/) are required. CI planning also uses Python 3. Dependency tags are in `versions.env`.
+The Make targets use per-port Docker images by default and require GNU Make. See [local builds](#local-cmake) for the `NATIVE=1` option and direct CMake commands. CI planning also uses Python 3. Dependency tags are in `versions.env`.
 
 ## Dependencies
 
@@ -93,14 +93,62 @@ CI checks the manual dropdowns against the port metadata and `cores.env`. The Co
 
 ## Local CMake
 
-With a host toolchain, CMake 3.24+, and Ninja:
+Build without Docker from the repository root using a C/C++ toolchain, Ninja, and CMake 3.25 or later. The project uses preset schema version 6. [CMake preset versions](https://cmake.org/cmake/help/latest/manual/cmake-presets.7.html#versions)
+
+`NATIVE=1` runs the Make frontend build with the local toolchain. It keeps a separate CMake build directory, such as `build/macos-native/`, and stages the package in `dist/`.
 
 ```shell
-cmake --preset linux    # or macos on Darwin, wasm with emsdk, etc.
+make build PORT=macos NATIVE=1
+make build PORT=linux NATIVE=1
+```
+
+For a target that links a static Libretro core, compile the core separately and pass its archive as `CORE_LIB`. You can pass extra CMake configuration arguments as `CMAKE_ARGS`.
+
+### Desktop
+
+On macOS with Clang, use the host preset for the architecture of your Mac.
+
+```shell
+cmake --preset macos
+cmake --build --preset macos
+```
+
+On Linux, use the Linux host preset.
+
+```shell
+cmake --preset linux
 cmake --build --preset linux
 ```
 
-Example with a static archive on Switch:
+CMake downloads GLFW and OpenAL. The build stages the executable and `config.ini` under `dist/`. Run the executable from that folder. [Desktop guide](ports/shared/docs/desktop.md)
+
+The native macOS Make build uses CoreAudio and disables the optional PortAudio backend to avoid a conflict with Homebrew's `fmt` headers. If you hit that conflict with direct CMake, reconfigure with `cmake --preset macos -DALSOFT_BACKEND_PORTAUDIO=OFF` and run the build again.
+
+### ZeebX on desktop
+
+Run Cargo from the root of a ZeebX checkout that contains the `zeebx-libretro` package.
+
+```shell
+cargo build --release -p zeebx-libretro
+```
+
+On macOS, copy `target/release/libzeebx_libretro.dylib` and your ROM into the ROMBundler package under `dist/`. Set the paths in the package's `config.ini`. On Linux, use `libzeebx_libretro.so`.
+
+```ini
+core = ./libzeebx_libretro.dylib
+rom = ./game.bin
+```
+
+### WASM and consoles
+
+Install the toolchain for the target platform locally. Build the Libretro core separately for that target and pass the absolute path of its static archive to CMake. With Emscripten active in the shell, build a WASM bundle with these commands. [WASM guide](ports/wasm/docs/wasm.md)
+
+```shell
+cmake --preset wasm -DROMBUNDLER_CORE_LIBRARY=/path/to/libzeebx_libretro.a
+cmake --build --preset wasm
+```
+
+With the Switch toolchain installed, use the Switch preset and an archive compiled for libnx. [Switch guide](ports/switch/docs/switch.md)
 
 ```shell
 cmake --preset switch -DROMBUNDLER_CORE_LIBRARY=/path/to/core.a

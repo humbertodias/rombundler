@@ -13,7 +13,7 @@ export REGISTRY_MAKE := $(MAKE)
 .PHONY: help build clean image shell sdk loader side-module libretro upload-path metadata port-matrix ci-plan cd-plan cores-plan check-dropdowns $(PORTS)
 help:
 	@printf '%s\n' 'make <port> [CORE=<name>|CORE_LIB=<file>] [ROM=<file>] [VARIANT=<variant>]' \
-	  'make libretro PORT=<port> CORE=<name>' 'make clean' 'Ports: $(PORTS)'
+	  'make build PORT=<port> NATIVE=1' 'make libretro PORT=<port> CORE=<name>' 'make clean' 'Ports: $(PORTS)'
 
 clean:
 	@$(RM) -r -- ./build ./dist

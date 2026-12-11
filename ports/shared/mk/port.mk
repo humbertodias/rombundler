@@ -8,6 +8,7 @@ LIBRETRO_MAKEFILE := $(wildcard Makefile.libretro)
 include ../../versions.env
 
 DOCKER ?= docker
+NATIVE ?= 0
 PORT_GENERATOR ?= Ninja
 PORT_ALLOWED_CORES ?= DUMMY
 IMAGE ?= $(or $($(PORT_IMAGE_VAR)),rombundler-$(PORT))
@@ -23,10 +24,15 @@ include $(addprefix ../shared/mk/recipes/,$(addsuffix .mk,$(PORT_CORE_RECIPES)))
 endif
 
 .PHONY: image prepare-image metadata
+ifeq ($(NATIVE),1)
+image prepare-image:
+	@printf '%s\n' 'This target requires Docker. Use NATIVE=1 with a frontend build.' >&2; exit 1
+else
 image:
 	$(DOCKER) build $(DOCKER_ARCH) $(PORT_DOCKER_BUILD_ARGS) -t "$(IMAGE)" -f "$(ROOT)/ports/$(PORT)/Dockerfile" "$(ROOT)/ports"
 
 prepare-image: $(if $(filter 1,$(SKIP_DOCKER_BUILD)),,image)
+endif
 
 metadata:
 	@printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' '$(PORT)' '$(CI_ROWS)' '$(PORT_ALLOWED_CORES)' '$(PORT_EXCLUDED_CORES)' '$(PORT_PUSH_CORES)' '$(if $(LIBRETRO_MAKEFILE),1,0)' '$(CORE_RESTRICT_METHOD)' '$(PORT_CORE_RECIPES)'
