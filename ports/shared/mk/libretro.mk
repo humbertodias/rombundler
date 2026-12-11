@@ -1,6 +1,5 @@
 CORE ?=
 CORE_RESULT_FILE ?=
-PORT_HAMOOPI_GENERATOR ?= Ninja
 SHELL := /bin/bash
 quote = '$(subst ','"'"',$(1))'
 
@@ -13,18 +12,13 @@ CORE_REPO := $(strip $(shell printf '%s\n' $(call quote,$(CORE_RECORD)) | cut -d
 CORE_BRANCH := $(strip $(shell printf '%s\n' $(call quote,$(CORE_RECORD)) | cut -d, -f2))
 CATALOG_COMMAND := $(strip $(shell printf '%s\n' $(call quote,$(CORE_RECORD)) | cut -d, -f3-))
 CORE_SLUG := $(shell printf '%s' $(call quote,$(CORE_KEY)) | tr '[:upper:]' '[:lower:]')
-CORE_IS_HAMOOPI := $(if $(PORT_HAMOOPI_TOOLCHAIN),$(filter HAMOOPI,$(CORE_KEY)))
-CORE_OUT := cores/$(PORT)$(if $(or $(PORT_CORE_PACKAGE_VAR),$(CORE_IS_HAMOOPI)),/$(CORE_SLUG)/cores)
-DEFAULT_COMMAND := $(or $(CATALOG_COMMAND),make -f Makefile.libretro)
+CORE_PACKAGED := $(CORE_PACKAGED_$(CORE_SLUG))
+CORE_OUT := cores/$(PORT)$(if $(or $(PORT_CORE_PACKAGE_VAR),$(CORE_PACKAGED)),/$(CORE_SLUG)/cores)
+DEFAULT_COMMAND := $(or $(CORE_PORT_COMMAND_$(CORE_SLUG)),$(CATALOG_COMMAND),make -f Makefile.libretro)
 
-ifneq ($(and $(CORE_CARGO_TARGET),$(findstring frontends/switch/compilar.sh,$(DEFAULT_COMMAND))),)
-ifneq ($(PORT),switch)
-DEFAULT_COMMAND := cargo rustc --release -p zeebx-libretro --crate-type staticlib
-endif
-endif
-
-CORE_METHOD := $(firstword $(DEFAULT_COMMAND))
-CORE_COMMAND := $(DEFAULT_COMMAND)
+CORE_COMMAND := $(or $(CORE_BUILD_COMMAND_$(CORE_SLUG)),$(DEFAULT_COMMAND))
+CORE_METHOD := $(firstword $(CORE_COMMAND))
+ifeq ($(strip $(CORE_BUILD_COMMAND_$(CORE_SLUG))),)
 ifeq ($(CORE_METHOD),make)
 CORE_COMMAND := $(CORE_MAKE_WRAPPER) $(CORE_COMMAND) \
   $(if $(findstring platform=,$(DEFAULT_COMMAND)),,platform=$(PORT_MAKE_PLATFORM)) \
@@ -39,10 +33,6 @@ CORE_COMMAND := $(CORE_COMMAND) \
   $(if $(findstring -Z build-std,$(DEFAULT_COMMAND)),,$(CORE_CARGO_BUILD_STD))
 CORE_DOCKER_ENV += $(CORE_CARGO_ENV)
 endif
-ifneq ($(CORE_IS_HAMOOPI),)
-CORE_COMMAND := cmake -S . -B build-core -G $(PORT_HAMOOPI_GENERATOR) -DCMAKE_BUILD_TYPE=Release -DHAMOOPI_LIBRETRO=ON $(PORT_HAMOOPI_TOOLCHAIN) && \
-  cmake --build build-core --target hamoopi_libretro --parallel "$$(nproc)" && \
-  cmake --install build-core --component HAMOOPI_Libretro --prefix build-core/libretro
 endif
 
 export CORE_RESULT_FILE
@@ -55,10 +45,10 @@ ci-build: $(CI_CORE_TARGET)
 
 validate-core:
 	@test -n $(call quote,$(CORE_REPO)) || { printf 'Unknown core: %s (see cores.env)\n' $(call quote,$(CORE)) >&2; exit 1; }
-	@test -z '$(filter $(CORE_KEY),$(PORT_EXCLUDED_CORES))' && \
+	@test '$(CORE_METHOD)' != port-recipe && test -z '$(filter $(CORE_KEY),$(PORT_EXCLUDED_CORES))' && \
 	  { test -z '$(PORT_ALLOWED_CORES)' || test -n '$(filter $(CORE_KEY),$(PORT_ALLOWED_CORES))'; } || \
 	  { echo '$(CORE_KEY) has no libretro recipe for $(PORT)' >&2; exit 1; }
-	@test -z '$(CORE_RESTRICT_METHOD)' || test -n '$(CORE_IS_HAMOOPI)' || test '$(CORE_METHOD)' = '$(CORE_RESTRICT_METHOD)' || \
+	@test -z '$(CORE_RESTRICT_METHOD)' || test -n '$(filter $(CORE_SLUG),$(PORT_CORE_RECIPES))' || test '$(CORE_METHOD)' = '$(CORE_RESTRICT_METHOD)' || \
 	  { echo '$(CORE_KEY) needs a $(PORT) build recipe' >&2; exit 1; }
 
 upload-path: validate-core
@@ -72,7 +62,7 @@ $(LIBRETRO_TARGETS): validate-core
 	work=$$(mktemp -d "cores/build/$(PORT)/$(CORE_KEY).XXXXXX"); \
 	trap 'rm -rf "$$work"' EXIT; \
 	git clone --depth 1 $(if $(CORE_BRANCH),--branch $(call quote,$(CORE_BRANCH))) $(call quote,$(CORE_REPO)) "$$work"; \
-	if [[ "$(CORE_METHOD)" = make && -z "$(CORE_IS_HAMOOPI)" ]]; then \
+	if [[ "$(CORE_METHOD)" = make ]]; then \
 	  read -ra words <<< $(call quote,$(DEFAULT_COMMAND)); mf_dir=.; mf_file=Makefile.libretro; prev=; \
 	  for word in "$${words[@]}"; do \
 	    case "$$prev" in -C) mf_dir="$$word";; -f) mf_file="$$word";; esac; prev="$$word"; \
@@ -81,12 +71,8 @@ $(LIBRETRO_TARGETS): validate-core
 	fi; \
 	$(DOCKER_RUN) -w "/src/$$work" $(CORE_DOCKER_ENV) -e CORE_BUILD_CMD=$(call quote,$(strip $(CORE_COMMAND))) "$(IMAGE)" \
 	  bash -lc 'set -euo pipefail; eval "$$CORE_BUILD_CMD"'; \
-	if [[ -n "$(CORE_IS_HAMOOPI)" ]]; then \
-	  package="$$work/build-core/libretro"; destination='$(patsubst %/cores,%,$(CORE_OUT))'; \
-	  test -s "$$package/cores/hamoopi_libretro.a"; test -f "$$package/system/hamoopi/SETUP.lua"; \
-	  rm -rf "$$destination"; mv "$$package" "$$destination"; \
-	  result='$(CORE_OUT)/hamoopi_libretro.a'; \
-	  source="$$result"; \
+	if [[ -n "$(CORE_PACKAGED)" ]]; then \
+	  $(or $(CORE_PUBLISH_$(CORE_SLUG)),:); \
 	else \
 	  result=; bitcode=; archive_source=; bitcode_source=; \
 	  while IFS= read -r -d '' file; do \

@@ -19,7 +19,7 @@ def read_ports():
     ports = {}
     artifacts = set()
     for line in metadata.splitlines():
-        port, rows, allowed, exclude, push, fetch, method, hamoopi = line.split("\t")
+        port, rows, allowed, exclude, push, fetch, method, recipes = line.split("\t")
         entries = []
         for row in rows.split():
             artifact, runner, variant, timeout, docker_platform = row.split("|")
@@ -33,7 +33,7 @@ def read_ports():
             raise ValueError(f"No CI targets defined for {port}")
         ports[port] = dict(entries=entries, allowed=allowed.split(), exclude=exclude.split(),
                            push=push.split(), fetch_core=fetch == "1", method=method,
-                           hamoopi=hamoopi == "1")
+                           recipes=recipes.split())
     return ports
 
 
@@ -67,8 +67,10 @@ def supports(port, core, methods):
         return False
     if port["allowed"] and core not in port["allowed"]:
         return False
-    return (not port["method"] or port["method"] == methods[core]
-            or (core == "HAMOOPI" and port["hamoopi"]))
+    if core.lower() in port["recipes"]:
+        return True
+    method = methods[core]
+    return method != "port-recipe" and (not port["method"] or port["method"] == method)
 
 
 def select_pairs(ports, requested, methods, push=False, standalone=False):

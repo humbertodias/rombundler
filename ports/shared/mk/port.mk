@@ -18,6 +18,10 @@ CI_TIMEOUT ?= 90
 CI_DOCKER_PLATFORM ?= linux/amd64
 CI_ROWS ?= $(if $(CI_ARTIFACT),$(CI_ARTIFACT)|$(CI_RUNNER)||$(CI_TIMEOUT)|$(CI_DOCKER_PLATFORM))
 
+ifneq ($(strip $(PORT_CORE_RECIPES)),)
+include $(addprefix ../shared/mk/recipes/,$(addsuffix .mk,$(PORT_CORE_RECIPES)))
+endif
+
 .PHONY: image prepare-image metadata
 image:
 	$(DOCKER) build $(DOCKER_ARCH) $(PORT_DOCKER_BUILD_ARGS) -t "$(IMAGE)" -f "$(ROOT)/ports/$(PORT)/Dockerfile" "$(ROOT)/ports"
@@ -25,4 +29,4 @@ image:
 prepare-image: $(if $(filter 1,$(SKIP_DOCKER_BUILD)),,image)
 
 metadata:
-	@printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' '$(PORT)' '$(CI_ROWS)' '$(PORT_ALLOWED_CORES)' '$(PORT_EXCLUDED_CORES)' '$(PORT_PUSH_CORES)' '$(if $(LIBRETRO_MAKEFILE),1,0)' '$(CORE_RESTRICT_METHOD)' '$(if $(PORT_HAMOOPI_TOOLCHAIN),1,0)'
+	@printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' '$(PORT)' '$(CI_ROWS)' '$(PORT_ALLOWED_CORES)' '$(PORT_EXCLUDED_CORES)' '$(PORT_PUSH_CORES)' '$(if $(LIBRETRO_MAKEFILE),1,0)' '$(CORE_RESTRICT_METHOD)' '$(PORT_CORE_RECIPES)'

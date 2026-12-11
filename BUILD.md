@@ -71,6 +71,8 @@ A libretro port adds `makefile.libretro` and `port.mk` in the same directory. Pu
 
 The Cores workflow calls `ci-build`, which uses the port's `CI_CORE_TARGET` and defaults to `build`. WASM selects `side-module`.
 
+Core-specific recipes live in `ports/shared/mk/recipes/`. A `port-recipe` entry in `cores.env` is available on ports that list the core in `PORT_CORE_RECIPES` and allow it under their compatibility rules. Toolchain settings live in the port's Makefiles.
+
 For a new port that requires explicit CMake selection, put this guard at the top of `cmake/platform.cmake`:
 
 ```cmake
