@@ -18,6 +18,7 @@ on:
           - windows
           - macos
           - switch
+          - xbox
           - vita
           - ps4
           - ps5
