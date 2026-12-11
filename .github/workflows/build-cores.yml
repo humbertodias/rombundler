@@ -50,7 +50,7 @@ jobs:
           SKIP_DOCKER_BUILD: "1"
           PORT: ${{ inputs.port }}
           CORE: ${{ matrix.core }}
-        run: bash cores.sh "$PORT" "$CORE"
+        run: make libretro PORT="$PORT" CORE="$CORE"
 
       - name: Link WASM side module
         if: inputs.port == 'wasm'
@@ -65,7 +65,7 @@ jobs:
             exit 1
           fi
           for art in "${arts[@]}"; do
-            bash build.sh wasm --side-module "${art}"
+            make side-module PORT=wasm SIDE_MODULE="${art}"
           done
           ls -lh dist/*.wasm
 
@@ -76,16 +76,10 @@ jobs:
           CORE: ${{ matrix.core }}
         run: |
           set -euo pipefail
-          ROOT="$PWD"
-          source ./cores.sh
-          archive="$(core_archive_dir "$PORT" "$CORE")"
+          archive="$(make --no-print-directory -s upload-path PORT="$PORT" CORE="$CORE")"
           {
             echo 'path<<EOF'
-            if [[ "$archive" == "cores/$PORT" ]]; then
-              printf '%s\n' "$archive/*.a" "$archive/*.bc"
-            else
-              printf '%s\n' "${archive%/cores}/"
-            fi
+            printf '%s\n' "$archive"
             echo EOF
           } >> "$GITHUB_OUTPUT"
 

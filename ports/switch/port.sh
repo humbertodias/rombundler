@@ -1,9 +1,0 @@
-PORT_PRESET=switch
-PORT_ALLOWED_CORES=()
-PORT_MAKE_PLATFORM=libnx
-PORT_LOCAL_DOCKER_PLATFORM=linux/amd64
-PORT_HAMOOPI_TOOLCHAIN='-DCMAKE_TOOLCHAIN_FILE=platforms/switch/DevkitA64Libnx.cmake -DNINTENDO_SWITCH=ON'
-
-CI_ROWS=(
-  'switch-aarch64|ubuntu-24.04||90|linux/amd64'
-)

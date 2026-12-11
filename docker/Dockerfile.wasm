@@ -28,7 +28,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && git config --system --add safe.directory '*' \
     && cmake --version
 
-# cores.sh runs the container as the host uid and enters with bash -lc,
+# The libretro build runs the container as the host uid and enters with bash -lc,
 # which rebuilds PATH. profile.d puts cargo back. The emscripten target
 # makes `cargo rustc --crate-type staticlib` emit a .a emcc can link.
 RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | \

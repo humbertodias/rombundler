@@ -1,0 +1,6 @@
+PORT := vita
+PORT_PRESET := vita
+
+CI_ROWS := vita-arm|ubuntu-24.04||90|linux/amd64
+
+include mk/frontend.mk

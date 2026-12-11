@@ -2,15 +2,15 @@
 
 Two WASM builds:
 
-- **Loader** (`bash build.sh wasm --loader`): the [GitHub Pages](https://humbertodias.github.io/rombundler/) app. It links no core and bakes no ROM. Drop a side-module `.wasm` and a game on the page (or use the sample button). The core must be built with this same Emscripten (`bash build.sh wasm --side-module core.a`). A RetroArch `.wasm`, or a desktop `.so`, will not load.
-- **Static** (`bash build.sh wasm`, optional `--fetch-core` / `--rom`): one module with the core linked in. `core=` does not `dlopen`.
+- **Loader** (`make loader PORT=wasm`): the [GitHub Pages](https://humbertodias.github.io/rombundler/) app. It links no core and bakes no ROM. Drop a side-module `.wasm` and a game on the page (or use the sample button). The core must be built with this same Emscripten (`make side-module PORT=wasm SIDE_MODULE=core.a`). A RetroArch `.wasm`, or a desktop `.so`, will not load.
+- **Static** (`make build PORT=wasm`, optional `CORE` and `ROM`): one module with the core linked in. `core=` does not `dlopen`.
 
 Desktop (Linux, Windows, macOS): [desktop.md](desktop.md). Nintendo Switch: [switch.md](switch.md). PlayStation Vita: [vita.md](vita.md).
 
 ## Loader page
 
 ```shell
-bash build.sh wasm --loader
+make loader PORT=wasm
 cd dist/ROMBundler-WASM-loader-wasm32
 python3 -m http.server 8080
 ```
@@ -20,11 +20,11 @@ Open `http://localhost:8080/rombundler.html`. Drop the side module. **Run** enab
 Turn an Emscripten libretro archive into a file the page can load:
 
 ```shell
-bash cores.sh wasm genesis_plus_gx
-bash build.sh wasm --side-module cores/wasm/genesis_plus_gx_libretro_emscripten.a
+make libretro PORT=wasm CORE=genesis_plus_gx
+make side-module PORT=wasm SIDE_MODULE=cores/wasm/genesis_plus_gx_libretro_emscripten.a
 ```
 
-That writes `dist/genesis_plus_gx_libretro_emscripten.wasm`. Drop it with the game (`.md` for Genesis). The archive has to be the Emscripten one from `cores.sh wasm`, not the Switch/Vita `.a`. `cores.sh wasm` compiles with `-fPIC`. An older `.a` fails at `--side-module` with `recompile with -fPIC`; rebuild it with `bash cores.sh wasm genesis_plus_gx`.
+That writes `dist/genesis_plus_gx_libretro_emscripten.wasm`. Drop it with the game (`.md` for Genesis). The archive has to be the Emscripten one from `make libretro PORT=wasm`, not the Switch/Vita `.a`. `make libretro PORT=wasm` compiles with `-fPIC`. An older `.a` fails when linking a side module with `recompile with -fPIC`; rebuild it with `make libretro PORT=wasm CORE=genesis_plus_gx`.
 
 ## Static build
 
@@ -46,10 +46,10 @@ Preloaded files live at `/config.ini` and `/dummy.bin` inside the Emscripten vir
 Needs [Emscripten](https://emscripten.org/) (`emcc`). Docker (image `rombundler-wasm`):
 
 ```shell
-bash build.sh wasm
-bash build.sh wasm --loader
-bash build.sh wasm /path/to/core_libretro.a
-bash build.sh wasm shell
+make build PORT=wasm
+make loader PORT=wasm
+make build PORT=wasm CORE_LIB=/path/to/core_libretro.a
+make shell PORT=wasm
 ```
 
 `sdk` is an alias for `shell`. The repo is mounted at `/src`. Cursor / VS Code: Dev Container **WASM (Emscripten)** (`.devcontainer/wasm/`).
@@ -61,7 +61,7 @@ cmake --preset wasm
 cmake --build --preset wasm
 ```
 
-With a core: `cmake --preset wasm -DROMBUNDLER_CORE_LIBRARY=/path/to/core.a`. Output is `dist/ROMBundler-WASM-<core>-wasm32/` (no zip). `bash build.sh wasm` with no `.a` goes back to the dummy core.
+With a core: `cmake --preset wasm -DROMBUNDLER_CORE_LIBRARY=/path/to/core.a`. Output is `dist/ROMBundler-WASM-<core>-wasm32/` (no zip). `make build PORT=wasm` with no `.a` goes back to the dummy core.
 
 Video is WebGL2 / GLES3 (`shader=` in `config.ini` is used). Audio is OpenAL via Emscripten (non-blocking; drops buffers instead of spinning). Input uses the desktop keyboard map (Z/X/arrows/Enter, etc.) plus browser gamepads through GLFW’s joystick API (`navigator.getGamepads`). Click the canvas once so the browser unlocks the Gamepad API. Mapping assumes the HTML5 Standard Gamepad layout (Xbox-style).
 
@@ -90,32 +90,32 @@ port0 = 1
 To ship a real ROM with Genesis (or another static core), bake it in at build time:
 
 ```shell
-bash build.sh wasm --fetch-core genesis --rom /path/to/game.md
+make build PORT=wasm CORE=genesis ROM=/path/to/game.md
 ```
 
 That preloads the file at `/game.md` (extension kept; basename sanitized so spaces in the host path do not break `emcc`) and rewrites `/config.ini` so `rom=` points there. Genesis needs a real Mega Drive ROM (`need_fullpath`); `/dummy.bin` alone will not boot a game.
 
 ## RGB565 log line
 
-`Frontend supports RGB565 - will use that instead of XRGB1555.` is normal Genesis INFO during `retro_load_game`, not a failure. If the canvas stays black after that, rebuild with the GLES `GL_RGB565` texture fix and a real `--rom`.
+`Frontend supports RGB565 - will use that instead of XRGB1555.` is normal Genesis INFO during `retro_load_game`, not a failure. If the canvas stays black after that, rebuild with the GLES `GL_RGB565` texture fix and set `ROM` to a game file.
 
 ## Static core
 
 Build core + WASM package in one step:
 
 ```shell
-bash build.sh wasm --fetch-core genesis_plus_gx
-# or: bash build.sh wasm --fetch-core genesis
+make build PORT=wasm CORE=genesis_plus_gx
+# or: make build PORT=wasm CORE=genesis
 # with ROM baked into rombundler.data:
-bash build.sh wasm --fetch-core genesis --rom /path/to/game.md
+make build PORT=wasm CORE=genesis ROM=/path/to/game.md
 ```
 
-Genesis (and other `STATIC_LINKING` cores) may write a misnamed `*_emscripten.bc` that is really an `ar` archive; `cores.sh` / `build.sh` rename it to `.a` before linking. WASM core builds use `emmake` so objects are wasm32, not host ELF. Names are registered in [`cores.env`](../cores.env).
+Genesis (and other `STATIC_LINKING` cores) may write a misnamed `*_emscripten.bc` that is really an `ar` archive; the Make rules rename it to `.a` before linking. WASM core builds use `emmake` so objects are wasm32, not host ELF. Names are registered in [`cores.env`](../cores.env).
 
 Or pass an existing archive:
 
 ```shell
-bash build.sh wasm cores/wasm/genesis_plus_gx_libretro_emscripten.a
+make build PORT=wasm CORE_LIB=cores/wasm/genesis_plus_gx_libretro_emscripten.a
 ```
 
 Add or change a name in [`cores.env`](../cores.env) (and the Cores workflow matrix) to build a different core.

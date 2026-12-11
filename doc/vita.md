@@ -13,7 +13,7 @@ Desktop (Linux, Windows, macOS): [desktop.md](desktop.md). Nintendo Switch: [swi
 ```shell
 docker build --no-cache -t rombundler-vita -f docker/Dockerfile.vita docker/
 rm -rf build-vita
-bash build.sh vita
+make build PORT=vita
 ```
 
 4. Copy **`dist/rombundler.vpk`** to the Vita. In VitaShell: highlight `rombundler.vpk` → **X** → Install. Confirm the unknown-source prompt. Title ID is **`ROMBUNDLE`** (a new ID; delete `ux0:app/RMBL00001` if it is still there). After install you should already have a bubble named **ROMBundler**. If not: delete `ux0:app/ROMBUNDLE`, VitaShell **△ → Refresh livearea**, then install the VPK again. Fallback: unzip the VPK (it is a zip) into `ux0:app/ROMBUNDLE/` so that folder contains `eboot.bin` and `sce_sys/`, then Refresh livearea (it must say it refreshed at least 1 item). Enable **Settings → HENkaku → Unsafe homebrew**. You can still run `ux0:app/ROMBUNDLE/eboot.bin` from VitaShell. The bubble uses a generic vitasdk sample icon.
@@ -55,9 +55,9 @@ Video is vitaGL + GLSL ES (`shader=` in `config.ini` is used). Audio is `sceAudi
 Needs [vitasdk](https://vitasdk.org/) plus **vitaGL** and **vitaShaRK**. Docker (image `rombundler-vita`):
 
 ```shell
-bash build.sh vita
-bash build.sh vita /path/to/genesis_plus_gx_libretro.a
-bash build.sh vita shell
+make build PORT=vita
+make build PORT=vita CORE_LIB=/path/to/genesis_plus_gx_libretro.a
+make shell PORT=vita
 ```
 
 `sdk` is an alias for `shell`. The repo is mounted at `/src`. Cursor / VS Code: Dev Container **Vita (vitasdk)** (`.devcontainer/vita/`).
@@ -69,9 +69,9 @@ cmake --preset vita
 cmake --build --preset vita
 ```
 
-With a core: `cmake --preset vita -DROMBUNDLER_CORE_LIBRARY=/path/to/core.a`. Output is `dist/ROMBundler-Vita-<core>-arm/` plus `dist/rombundler.vpk`. `bash build.sh vita` with no `.a` goes back to the dummy core.
+With a core: `cmake --preset vita -DROMBUNDLER_CORE_LIBRARY=/path/to/core.a`. Output is `dist/ROMBundler-Vita-<core>-arm/` plus `dist/rombundler.vpk`. `make build PORT=vita` with no `.a` goes back to the dummy core.
 
-The `.a` may live outside this repo; `build.sh` bind-mounts it into Docker. You can also set `ROMBUNDLER_CORE_LIBRARY`.
+The `.a` may live outside this repo; Make bind-mounts it into Docker. You can also set `ROMBUNDLER_CORE_LIBRARY`.
 
 ## Vita3K
 
@@ -86,16 +86,16 @@ The `dummy.bin` from the VPK is already at `app0:/dummy.bin`. On the host that w
 Build the core and VPK in one step:
 
 ```shell
-bash build.sh vita --fetch-core genesis_plus_gx
-# or: bash build.sh vita --fetch-core genesis
+make build PORT=vita CORE=genesis_plus_gx
+# or: make build PORT=vita CORE=genesis
 ```
 
-For cartridge ROMs (`.md`) only, `MAKE_FLAGS='HAVE_CHD=0' bash build.sh vita --fetch-core genesis` skips libchdr. Core names come from [`cores.env`](../cores.env) (case-insensitive).
+For cartridge ROMs (`.md`) only, `MAKE_FLAGS='HAVE_CHD=0' make build PORT=vita CORE=genesis` skips libchdr. Core names come from [`cores.env`](../cores.env) (case-insensitive).
 
 Or pass an existing archive:
 
 ```shell
-bash build.sh vita cores/vita/genesis_plus_gx_libretro_vita.a
+make build PORT=vita CORE_LIB=cores/vita/genesis_plus_gx_libretro_vita.a
 ```
 
 Install the **new** VPK from `dist/`.

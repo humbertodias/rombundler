@@ -1,0 +1,8 @@
+PORT := pandora
+PORT_TOOLCHAIN := cmake/toolchains/openpandora.cmake
+PORT_ROM_VAR := ROMBUNDLER_PANDORA_ROM
+PORT_LOCAL_DOCKER_PLATFORM := linux/amd64
+
+CI_ROWS := pandora-arm|ubuntu-24.04||90|linux/amd64
+
+include mk/frontend.mk

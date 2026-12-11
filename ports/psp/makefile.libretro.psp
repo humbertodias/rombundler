@@ -1,0 +1,7 @@
+PORT := psp
+PORT_MAKE_PLATFORM := psp1
+PORT_ALLOWED_CORES := DUMMY FCEUMM
+PORT_PUSH_CORES := fceumm
+PORT_CORE_MAKE_FLAGS := PATH="$$PSPDEV/bin:$$PATH"
+
+include mk/libretro.mk

@@ -40,7 +40,7 @@ RUN set -eux; \
     make -C /tmp/vitaGL install; \
     rm -rf /tmp/vitaGL
 
-# cores.sh runs as the host uid and enters with bash -lc, which rebuilds PATH.
+# The libretro build runs as the host uid and enters with bash -lc, which rebuilds PATH.
 # profile.d puts cargo back on that PATH.
 RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | \
         sh -s -- -y --default-toolchain stable --profile minimal --no-modify-path \

@@ -13,7 +13,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
     RUSTUP_HOME=/usr/local/rustup \
     CARGO_HOME=/usr/local/cargo
 
-# cores.sh runs `bash -lc`, which rebuilds PATH from /etc/profile.
+# The libretro build runs `bash -lc`, which rebuilds PATH from /etc/profile.
 # profile.d/rust.sh puts cargo back on that PATH.
 ENV PATH="${CARGO_HOME}/bin:${DEVKITPRO}/tools/bin:${DEVKITPRO}/devkitA64/bin:${PATH}"
 
@@ -29,7 +29,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/* \
     && git config --system --add safe.directory '*'
 
-# Shared toolchain: cores.sh runs the container as the host uid, not root.
+# Shared toolchain: The libretro build runs the container as the host uid, not root.
 # aarch64-unknown-linux-gnu is the prebuilt std that emits EM_AARCH64 objects.
 # devkitA64's ld rejects the host x86_64 staticlib (EM: 62).
 RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | \

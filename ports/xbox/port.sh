@@ -1,7 +1,0 @@
-PORT_PRESET=xbox
-PORT_ROM_VAR=ROMBUNDLER_XBOX_ROM
-PORT_LOCAL_DOCKER_PLATFORM=linux/amd64
-
-CI_ROWS=(
-  'xbox-i386|ubuntu-24.04||90|linux/amd64'
-)

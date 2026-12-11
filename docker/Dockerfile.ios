@@ -3,7 +3,7 @@
 # Apple’s SDK is not in this repo: the image sparse-checkouts an iPhoneOS.sdk
 # (Xcode license: https://www.apple.com/legal/sla/docs/xcode.pdf).
 #
-#   bash scripts/build.sh ios
+#   make build PORT=ios
 #
 # SDL3 is FetchContent (Metal). MacOSX SDK is still required to build osxcross.
 

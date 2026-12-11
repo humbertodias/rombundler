@@ -1,15 +1,14 @@
 # PlayStation 5
 
-`bash build.sh ps5` creates a native homebrew title for x86_64 using the
-same SDK and ProsperoStore tooling as BennuGD64. With no arguments, the
+`make build PORT=ps5` creates a native homebrew title for x86_64 using the
+same SDK and ProsperoStore tooling as BennuGD64. By default, the
 bundled test core draws moving color bars.
 
 ```sh
-bash build.sh ps5 --core /path/to/core_libretro.a --rom /path/to/game.rom
+make build PORT=ps5 CORE_LIB=/path/to/core_libretro.a ROM=/path/to/game.rom
 ```
 
-To build HAMOOPI from source and bundle its assets, run `bash build.sh ps5
---fetch-core hamoopi`. Use `bash cores.sh ps5 hamoopi` to build just the
+To build HAMOOPI from source and bundle its assets, run `make build PORT=ps5 CORE=hamoopi`. Use `make libretro PORT=ps5 CORE=hamoopi` to build just the
 libretro package. Its archive is at
 `cores/ps5/hamoopi/cores/hamoopi_libretro.a`.
 
@@ -21,14 +20,14 @@ Select. Hold Options and press the touch pad to exit and save SRAM.
 For a libretro package with a `cores/` and a `system/` directory, pass the
 archive under `cores/`. The build bundles `system/` as `/app0/system/` and
 reports that path to the core. For example, the HAMOOPI package starts from its
-bundled `system/hamoopi/SETUP.lua` with no `--rom` argument.
+bundled `system/hamoopi/SETUP.lua` with the default `ROM` setting.
 
 Extract `dist/ROMBundler-PS5-<core>-x86_64/rombundler-ps5-title.zip` so
 `PPSA62451/` is directly inside the directory scanned by your native
 homebrew loader, for example `/data/homebrew/`. Keep executable permissions
 on `eboot.bin` and `sce_module/libc.prx`.
 
-The shared CI build matrix uses `build.sh ps5`. Manual CD runs pass the
+The shared CI build matrix uses `make build PORT=ps5`. Manual CD runs pass the
 selected core to the build and provide the native title ZIP as an artifact.
 GitHub releases publish the demo as `ROMBundler-PS5-dummy-x86_64.zip`.
 

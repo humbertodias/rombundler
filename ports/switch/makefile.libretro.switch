@@ -1,0 +1,8 @@
+PORT := switch
+PORT_ALLOWED_CORES :=
+PORT_MAKE_PLATFORM := libnx
+PORT_HAMOOPI_TOOLCHAIN := -DCMAKE_TOOLCHAIN_FILE=platforms/switch/DevkitA64Libnx.cmake -DNINTENDO_SWITCH=ON
+
+CORE_CARGO_TARGET := aarch64-unknown-linux-gnu
+
+include mk/libretro.mk

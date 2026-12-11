@@ -9,9 +9,9 @@ Desktop (Linux, Windows, macOS): [desktop.md](desktop.md). PlayStation Vita: [vi
 Needs [devkitA64 / libnx](https://devkitpro.org/) plus `switch-mesa`. Docker (linux/amd64 image `rombundler-switch`):
 
 ```shell
-bash build.sh switch
-bash build.sh switch /path/to/genesis_plus_gx_libretro_libnx.a
-bash build.sh switch shell
+make build PORT=switch
+make build PORT=switch CORE_LIB=/path/to/genesis_plus_gx_libretro_libnx.a
+make shell PORT=switch
 ```
 
 `sdk` is an alias for `shell`. The repo is mounted at `/src` in `rombundler-switch`. Cursor / VS Code: Dev Container **Switch (devkitA64)** (`.devcontainer/switch/`).
@@ -23,9 +23,9 @@ cmake --preset switch
 cmake --build --preset switch
 ```
 
-With a core: `cmake --preset switch -DROMBUNDLER_CORE_LIBRARY=/path/to/core.a`. Video is Mesa EGL/OpenGL 4.3; audio is libnx `audout` (no GLFW/OpenAL). Output is `dist/ROMBundler-Switch-<core>-aarch64/`. `bash build.sh switch` with no `.a` goes back to the dummy core.
+With a core: `cmake --preset switch -DROMBUNDLER_CORE_LIBRARY=/path/to/core.a`. Video is Mesa EGL/OpenGL 4.3; audio is libnx `audout` (no GLFW/OpenAL). Output is `dist/ROMBundler-Switch-<core>-aarch64/`. `make build PORT=switch` with no `.a` goes back to the dummy core.
 
-The `.a` may live outside this repo; `build.sh` bind-mounts it into Docker. You can also set `ROMBUNDLER_CORE_LIBRARY`.
+The `.a` may live outside this repo; Make bind-mounts it into Docker. You can also set `ROMBUNDLER_CORE_LIBRARY`.
 
 ## Install and config
 
@@ -64,16 +64,16 @@ SRAM is `sdmc:/switch/rombundler/save.srm`. Fatal errors are shown on screen and
 Build the core as a libnx archive and link it in one step:
 
 ```shell
-bash build.sh switch --fetch-core genesis_plus_gx
-# or: bash build.sh switch --fetch-core genesis
+make build PORT=switch CORE=genesis_plus_gx
+# or: make build PORT=switch CORE=genesis
 ```
 
-That runs `cores.sh` then packages the NRO with `cores/switch/genesis_plus_gx_libretro_libnx.a`. For cartridge ROMs (`.md`) only, `MAKE_FLAGS='HAVE_CHD=0' bash build.sh switch --fetch-core genesis` skips libchdr. Core names come from [`cores.env`](../cores.env) (case-insensitive).
+That builds the core and packages the NRO with `cores/switch/genesis_plus_gx_libretro_libnx.a`. For cartridge ROMs (`.md`) only, `MAKE_FLAGS='HAVE_CHD=0' make build PORT=switch CORE=genesis` skips libchdr. Core names come from [`cores.env`](../cores.env) (case-insensitive).
 
 Or pass an existing archive:
 
 ```shell
-bash build.sh switch cores/switch/genesis_plus_gx_libretro_libnx.a
+make build PORT=switch CORE_LIB=cores/switch/genesis_plus_gx_libretro_libnx.a
 ```
 
 Install the **new** NRO from `dist/`.
@@ -82,7 +82,7 @@ The Switch port supplies RetroArch-style `rfseek` / `filestream_*` helpers so CH
 
 ## HAMOOPI libretro package
 
-Run `bash cores.sh switch hamoopi` to build the archive and system files in
+Run `make libretro PORT=switch CORE=hamoopi` to build the archive and system files in
 `cores/switch/hamoopi/`. The GitHub Actions core workflow publishes that
 directory as an artifact. It builds the HAMOOPI libretro core for Switch and
 PS5.

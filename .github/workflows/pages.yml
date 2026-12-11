@@ -45,7 +45,7 @@ jobs:
       - name: Build WASM loader
         env:
           SKIP_DOCKER_BUILD: "1"
-        run: bash build.sh wasm --loader
+        run: make loader PORT=wasm
 
       - name: Stage site
         run: |

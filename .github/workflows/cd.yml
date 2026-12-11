@@ -171,27 +171,7 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           CORE_INPUT: ${{ inputs.core || 'dummy' }}
           PLATFORM: ${{ inputs.platform || 'all' }}
-        run: |
-          set -euo pipefail
-          ROOT="$PWD"
-          source ./cores.sh
-          if [[ "$EVENT_NAME" == "release" ]]; then
-            CORE_INPUT=dummy
-          fi
-          if [[ "$CORE_INPUT" == all ]] && port_has_only_dummy "$PLATFORM"; then
-            CORE_INPUT=dummy
-          fi
-          cores="$(core_matrix "$CORE_INPUT")"
-          if [[ "$CORE_INPUT" == all ]] && port_has_core_allowlist "$PLATFORM"; then
-            compatible=()
-            while IFS= read -r core; do
-              if core_supports_port "$PLATFORM" "$core"; then
-                compatible+=("$core")
-              fi
-            done < <(jq -r '.[]' <<< "$cores")
-            cores="$(core_matrix "${compatible[@]}")"
-          fi
-          printf 'cores=%s\n' "$cores" >> "$GITHUB_OUTPUT"
+        run: make --no-print-directory -s cd-plan >> "$GITHUB_OUTPUT"
 
   build:
     needs: plan
@@ -246,7 +226,7 @@ jobs:
           CORE_NAME: ${{ matrix.core }}
         run: |
           set -euo pipefail
-          bash cores.sh wasm "${CORE_NAME}"
+          make libretro PORT=wasm CORE="${CORE_NAME}"
           shopt -s nullglob
           arts=(cores/wasm/*.a cores/wasm/*.bc)
           if [[ ${#arts[@]} -eq 0 ]]; then
@@ -254,7 +234,7 @@ jobs:
             exit 1
           fi
           for art in "${arts[@]}"; do
-            bash build.sh wasm --side-module "${art}"
+            make side-module PORT=wasm SIDE_MODULE="${art}"
           done
           ls -lh dist/*.wasm
 

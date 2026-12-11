@@ -1,0 +1,7 @@
+PORT := switch
+PORT_PRESET := switch
+PORT_LOCAL_DOCKER_PLATFORM := linux/amd64
+
+CI_ROWS := switch-aarch64|ubuntu-24.04||90|linux/amd64
+
+include mk/frontend.mk

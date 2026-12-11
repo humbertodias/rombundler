@@ -1,0 +1,8 @@
+PORT := wii
+PORT_TOOLCHAIN := cmake/toolchains/devkitppc-libogc.cmake
+PORT_ROM_VAR := ROMBUNDLER_WII_ROM
+PORT_LOCAL_DOCKER_PLATFORM := linux/amd64
+
+CI_ROWS := wii-powerpc|ubuntu-24.04||90|linux/amd64
+
+include mk/frontend.mk

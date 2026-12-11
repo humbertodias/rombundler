@@ -1,6 +1,6 @@
 # Building ROMBundler
 
-Ports live in separate Docker images. Only [Docker](https://www.docker.com/get-started/) is required. Dependency tags are in `versions.env`.
+Ports live in separate Docker images. GNU Make and [Docker](https://www.docker.com/get-started/) are required. CI planning also uses Python 3. Dependency tags are in `versions.env`.
 
 ## Dependencies
 
@@ -14,44 +14,44 @@ Ports live in separate Docker images. Only [Docker](https://www.docker.com/get-s
 ## Docker builds
 
 ```shell
-bash build.sh linux
-bash build.sh windows
-bash build.sh macos
-bash build.sh macos arm64
-bash build.sh switch
-bash build.sh switch /path/to/genesis_plus_gx_libretro_libnx.a
-bash build.sh switch --fetch-core genesis_plus_gx
-bash build.sh switch --fetch-core genesis
-bash build.sh vita
-bash build.sh vita --fetch-core genesis
-bash build.sh ps4
-bash build.sh ps4 --fetch-core hamoopi
-bash build.sh ps5
-bash build.sh ps5 --fetch-core hamoopi
-bash build.sh ps5 --core /path/to/ps5_libretro.a --rom /path/to/game.rom
-bash build.sh wasm
-bash build.sh wasm --loader
-bash build.sh wasm --side-module core_libretro.a
-bash build.sh wasm --fetch-core genesis_plus_gx
-bash build.sh wasm --fetch-core genesis --rom game.md
+make build PORT=linux
+make build PORT=windows
+make build PORT=macos
+make build PORT=macos VARIANT=arm64
+make build PORT=switch
+make build PORT=switch CORE_LIB=/path/to/genesis_plus_gx_libretro_libnx.a
+make build PORT=switch CORE=genesis_plus_gx
+make build PORT=switch CORE=genesis
+make build PORT=vita
+make build PORT=vita CORE=genesis
+make build PORT=ps4
+make build PORT=ps4 CORE=hamoopi
+make build PORT=ps5
+make build PORT=ps5 CORE=hamoopi
+make build PORT=ps5 CORE_LIB=/path/to/ps5_libretro.a ROM=/path/to/game.rom
+make build PORT=wasm
+make loader PORT=wasm
+make side-module PORT=wasm SIDE_MODULE=core_libretro.a
+make build PORT=wasm CORE=genesis_plus_gx
+make build PORT=wasm CORE=genesis ROM=game.md
 ```
 
-`--fetch-core` (Switch, Vita, PS4, PS5, and WASM) runs [`cores.sh`](cores.sh) in the same image, then links the resulting `.a` / `.bc` into ROMBundler. Pass a **name** from [`cores.env`](cores.env) (case-insensitive — prefer lowercase). Or pass an existing archive path / `--core` as before. WASM also accepts `--rom` to preload a game into the Emscripten FS (required for Genesis — it will not run on `/dummy.bin`). `bash build.sh wasm --loader` is the GitHub Pages page: it does not bake a core or a ROM. `bash build.sh wasm --side-module core.a` writes `dist/<core>.wasm`, a side module that page can load.
+Set `CORE` to a name in [`cores.env`](cores.env) to compile a static core in the port's toolchain image. Use `CORE_LIB` to link an existing archive and `ROM` to include a game on ports that support it. `make loader PORT=wasm` builds the GitHub Pages loader. `make side-module PORT=wasm SIDE_MODULE=core.a` creates `dist/<core>.wasm`.
 
-Each command runs CMake inside the corresponding toolchain image. The existing CMake presets remain available for direct use. Desktop links GLFW and OpenAL-Soft statically. WASM uses Emscripten ports. Output is the folder `dist/ROMBundler-<port>-<core>-<arch>/` (`core` defaults to `dummy`). The PS4 build writes ROMBundler.pkg and the PS5 build writes `rombundler-ps5-title.zip` in that folder. If the BennuGD64 toolchain image is already installed, reuse it with `SKIP_DOCKER_BUILD=1 ROMBUNDLER_PS5_IMAGE=bennugd64-ps5 bash build.sh ps5`.
+Each command runs CMake inside the corresponding toolchain image. The existing CMake presets remain available for direct use. Desktop links GLFW and OpenAL-Soft statically. WASM uses Emscripten ports. Output is the folder `dist/ROMBundler-<port>-<core>-<arch>/` (`core` defaults to `dummy`). The PS4 build writes ROMBundler.pkg and the PS5 build writes `rombundler-ps5-title.zip` in that folder. If the BennuGD64 toolchain image is already installed, reuse it with `SKIP_DOCKER_BUILD=1 ROMBUNDLER_PS5_IMAGE=bennugd64-ps5 make build PORT=ps5`.
 
 ### Toolchain shell
 
 Repo mounted at `/src`:
 
 ```shell
-bash build.sh linux shell
-bash build.sh windows shell
-bash build.sh macos shell
-bash build.sh switch shell
-bash build.sh vita shell
-bash build.sh ps5 shell
-bash build.sh wasm shell
+make shell PORT=linux
+make shell PORT=windows
+make shell PORT=macos
+make shell PORT=switch
+make shell PORT=vita
+make shell PORT=ps5
+make shell PORT=wasm
 ```
 
 `sdk` is an alias for `shell`. Then e.g. `cmake --preset switch && cmake --build --preset switch`.
@@ -64,24 +64,32 @@ Zed, VS Code, and Cursor can use [Dev Containers](https://containers.dev/) (`.de
 
 Use a lowercase ID made of letters and digits. Put the port's files in the following locations.
 
-- `ports/<id>/port.sh` declares its toolchain, optional core and ROM support, and CI targets.
-- `ports/<id>/platform.cmake` selects the CMake frontend. Set `ROMBUNDLER_PORT_OS`, `ROMBUNDLER_ARCH` and `ROMBUNDLER_PLATFORM_FILE`.
-- `docker/Dockerfile.<id>` provides the toolchain. Keep port-specific frontend code, CMake and packaging with the port.
+- `ports/<id>/makefile.<id>` declares the frontend toolchain, ROM support and CI targets.
+- `ports/<id>/makefile.libretro.<id>` declares libretro recipes for ports that build cores from the catalog.
+- `ports/<id>/platform.cmake` selects the CMake frontend and sets the bundle platform and architecture.
+- `docker/Dockerfile.<id>` provides the toolchain image.
 
-For example, a PowerPC port with a static core supplied by the caller could use this descriptor.
+For example, a PowerPC port can use this frontend makefile.
 
-```bash
-PORT_TOOLCHAIN=cmake/toolchains/example.cmake
-PORT_ROM_VAR=ROMBUNDLER_EXAMPLE_ROM
-PORT_LOCAL_DOCKER_PLATFORM=linux/amd64
-CI_ROWS=(
-  'example-powerpc|ubuntu-24.04||90|linux/amd64'
-)
+```make
+PORT := example
+PORT_TOOLCHAIN := cmake/toolchains/example.cmake
+PORT_ROM_VAR := ROMBUNDLER_EXAMPLE_ROM
+PORT_LOCAL_DOCKER_PLATFORM := linux/amd64
+CI_ROWS := example-powerpc|ubuntu-24.04||90|linux/amd64
+
+include mk/frontend.mk
 ```
 
-Each CI row contains the artifact name, runner, CLI variant, timeout in minutes and Docker platform. The variant may be empty. For ports with multiple variants, declare accepted names with `PORT_VARIANT_ALIASES=(simulator:simulator)`. A variant can override the toolchain with `ports/<id>/<variant>.toolchain.cmake`. Set `PORT_MAKE_PLATFORM` to enable `--fetch-core` and provide the corresponding `PORT_ALLOWED_CORES` list. An empty allowlist enables the full catalog. `PORT_EXCLUDED_CORES` can exclude specific keys. Use `PORT_CORE_MAKE_FLAGS` for defaults specific to that toolchain.
+Each CI row contains the artifact name, runner, CLI variant, timeout in minutes and Docker platform. Use a space between rows. Declare variant aliases with `PORT_VARIANT_ALIASES := simulator:simulator` and place an optional variant toolchain in `ports/<id>/<variant>.toolchain.cmake`.
 
-For a port selected through `build.sh`, start its CMake module with the following guard so a bare CMake configure still detects the host or existing toolchain.
+A libretro makefile declares `PORT`, `PORT_MAKE_PLATFORM`, and optionally `PORT_ALLOWED_CORES`, `PORT_EXCLUDED_CORES` and `PORT_CORE_MAKE_FLAGS`. An empty allowlist enables the catalog. End the file with the shared rules:
+
+```make
+include mk/libretro.mk
+```
+
+For a new port that requires explicit CMake selection, put this guard at the top of its platform module:
 
 ```cmake
 if (NOT ROMBUNDLER_PORT)
@@ -93,7 +101,7 @@ set (ROMBUNDLER_ARCH "powerpc")
 set (ROMBUNDLER_PLATFORM_FILE "${CMAKE_SOURCE_DIR}/cmake/platforms/Example.cmake")
 ```
 
-Run `./build.sh <id>` to build it. The `all` matrix discovers the descriptor automatically. To expose the port as an individual choice in GitHub's manual dropdowns, add its ID to the relevant workflows' `workflow_dispatch` options.
+Run `make build PORT=<id>` or `make -f ports/<id>/makefile.<id>` from the repository root. Use `make -f ports/<id>/makefile.libretro.<id> CORE=<name>` for a standalone core build. The `all` matrix discovers the descriptor automatically. To expose the port as an individual choice in GitHub's manual dropdowns, add its ID to the relevant workflows' `workflow_dispatch` options.
 
 ## Local CMake
 
@@ -104,7 +112,7 @@ cmake --preset linux    # or macos on Darwin, wasm with emsdk, etc.
 cmake --build --preset linux
 ```
 
-Static cores (Switch / Vita / PS4 / PS5 / WASM):
+Example with a static archive on Switch:
 
 ```shell
 cmake --preset switch -DROMBUNDLER_CORE_LIBRARY=/path/to/core.a
@@ -116,20 +124,20 @@ cmake --build --preset switch
 Two steps under the hood (core archive, then frontend link). One command:
 
 ```shell
-bash build.sh switch --fetch-core genesis_plus_gx
-bash build.sh switch --fetch-core genesis
+make build PORT=switch CORE=genesis_plus_gx
+make build PORT=switch CORE=genesis
 ```
 
-Or keep them separate with [`cores.sh`](cores.sh):
+To build the archive and frontend separately:
 
 ```shell
-bash cores.sh switch genesis_plus_gx
-bash build.sh switch cores/switch/genesis_plus_gx_libretro_libnx.a
+make libretro PORT=switch CORE=genesis_plus_gx
+make build PORT=switch CORE_LIB=cores/switch/genesis_plus_gx_libretro_libnx.a
 ```
 
-Names live in [`cores.env`](cores.env) (`NAME=git-url,branch,command`). Add a line there to register a new core; lookup is case-insensitive (docs use lowercase). Archives land in `cores/<port>/` (gitignored). Optional make knobs: `MAKE_FLAGS='HAVE_CHD=0' bash build.sh switch --fetch-core genesis`.
+Names live in [`cores.env`](cores.env) (`NAME=git-url,branch,command`). Add a line there to register a new core; lookup is case-insensitive (docs use lowercase). Archives land in `cores/<port>/` (gitignored). Optional make knobs: `MAKE_FLAGS='HAVE_CHD=0' make build PORT=switch CORE=genesis`.
 
-CI: [`.github/workflows/cores.yml`](.github/workflows/cores.yml) — manual runs have dropdowns for platform and core. The platform defaults to `all`, with individual choices for Switch, Vita, PS4, PS5, and WASM. For the core, choose a name from `cores.env`, `all` for all compatible entries, or `dummy` to skip the build. Push smoke tests build `genesis_plus_gx` and `snes9x2010` for Switch, Vita, and WASM, `hamoopi` for PS4, and `fceumm` for PS5. PS4 and PS5 artifacts include the core and any bundled system files. The WASM job also links the chosen core into a droppable side module.
+CI: [`.github/workflows/cores.yml`](.github/workflows/cores.yml) — manual runs have dropdowns for platform and core. The platform defaults to `all`, with individual choices for ports that provide a libretro makefile. For the core, choose a name from `cores.env`, `all` for all compatible entries, or `dummy` to skip the build. Push smoke tests build `genesis_plus_gx` and `snes9x2010` for Switch, Vita, and WASM, `hamoopi` for PS4, and the `PORT_PUSH_CORES` overrides for ports that declare them. PS4 and PS5 artifacts include the core and any bundled system files. The WASM job also links the chosen core into a droppable side module.
 
 Manual [CI](.github/workflows/ci.yml) and [CD](.github/workflows/cd.yml) runs offer a platform dropdown. CI defaults to `all`. CD defaults to `ps5` with the HAMOOPI core. Choose `switch`, `ps4`, or `ps5` when building HAMOOPI. Push, pull request, and release builds continue to target all platforms with the demo core. The CD job for WASM side modules runs for `wasm`, `all`, and releases.
 

@@ -73,7 +73,7 @@
   <div id="gate">
     <div id="card">
       <h1>ROMBundler</h1>
-      <p>Drop a core <strong>.wasm</strong>. The game is optional: some cores start without a ROM. The core must be a side module from this Emscripten (<code>bash build.sh wasm --side-module core.a</code>), not a .so or a RetroArch wasm.</p>
+      <p>Drop a core <strong>.wasm</strong>. The game is optional: some cores start without a ROM. The core must be a side module from this Emscripten (<code>make side-module PORT=wasm SIDE_MODULE=core.a</code>), not a .so or a RetroArch wasm.</p>
       <p id="names">Core: none<br>Game: none</p>
       <label>Core (.wasm)
         <input id="core-input" type="file" accept=".wasm,application/wasm">

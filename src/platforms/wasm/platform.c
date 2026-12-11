@@ -75,7 +75,7 @@ void platform_prepare_core(const char *path)
 #ifdef ROMBUNDLER_WASM_DYNAMIC
 	if (n < 5 || strcasecmp(path + n - 5, ".wasm") != 0)
 		die("This page loads a .wasm side module. Got '%s'.\n"
-		    "Build one with: bash build.sh wasm --side-module core.a",
+		    "Build one with: make side-module PORT=wasm SIDE_MODULE=core.a",
 		    path);
 	return;
 #else
@@ -118,7 +118,7 @@ static void core_dl_fail(void *handle, void *user_data)
 	(void)handle;
 	(void)user_data;
 	die("Could not load '%s' as an Emscripten side module.\n"
-	    "Build it with the same Emscripten: bash build.sh wasm --side-module core.a\n"
+	    "Build it with the same Emscripten: make side-module PORT=wasm SIDE_MODULE=core.a\n"
 	    "%s",
 	    core_dl_path,
 	    err ? err : "dlopen failed");

@@ -1,0 +1,8 @@
+PORT := psp
+PORT_TOOLCHAIN := cmake/toolchains/pspdev.cmake
+PORT_ROM_VAR := ROMBUNDLER_PSP_ROM
+PORT_LOCAL_DOCKER_PLATFORM := linux/amd64
+
+CI_ROWS := psp-mips|ubuntu-24.04||90|linux/amd64
+
+include mk/frontend.mk

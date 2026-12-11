@@ -147,10 +147,10 @@ on:
   push:
     branches: [master, main]
     paths:
-      - cores.sh
+      - Makefile
+      - 'mk/**'
       - cores.env
-      - ports.sh
-      - 'ports/**/port.sh'
+      - 'ports/**/makefile.*'
       - 'docker/Dockerfile.*'
       - .github/workflows/cores.yml
       - .github/workflows/build-cores.yml
@@ -167,69 +167,13 @@ jobs:
       builds: ${{ steps.supported.outputs.builds }}
     steps:
       - uses: actions/checkout@v4
-      - id: set
-        name: Resolve core matrix
+      - name: Resolve core matrix
+        id: supported
         env:
           EVENT_NAME: ${{ github.event_name }}
           CORE_INPUT: ${{ inputs.core || 'dummy' }}
-        run: |
-          set -euo pipefail
-          ROOT="$PWD"
-          source ./cores.sh
-          if [[ "$EVENT_NAME" == "push" ]]; then
-            cores="$(core_matrix genesis_plus_gx snes9x2010)"
-          else
-            cores="$(core_matrix "$CORE_INPUT")"
-            if [[ "$cores" == '["dummy"]' ]]; then
-              cores='[]'
-            fi
-          fi
-          printf 'cores=%s\n' "$cores" >> "$GITHUB_OUTPUT"
-      - name: Filter cores for each port
-        id: supported
-        env:
-          CORES: ${{ steps.set.outputs.cores }}
-          EVENT_NAME: ${{ github.event_name }}
           PLATFORM: ${{ inputs.platform || 'all' }}
-        run: |
-          set -euo pipefail
-          ROOT="$PWD"
-          source ./cores.sh
-          if [[ "$PLATFORM" != all ]] && ! port_can_fetch_core "$PLATFORM"; then
-            echo "Unknown core build platform: $PLATFORM" >&2
-            exit 1
-          fi
-
-          requested="$(jq -r '.[]' <<< "$CORES")"
-          builds='[]'
-          while IFS= read -r port; do
-            [[ "$PLATFORM" == "all" || "$PLATFORM" == "$port" ]] || continue
-            port_can_fetch_core "$port" || continue
-            port_cores="$requested"
-            if [[ "$EVENT_NAME" == "push" ]]; then
-              push_cores="$(port_push_cores "$port")"
-              if [[ -n "$push_cores" ]]; then
-                port_cores="$push_cores"
-              fi
-            fi
-
-            supported=()
-            while IFS= read -r core; do
-              [[ -n "$core" ]] || continue
-              if core_supports_port "$port" "$core"; then
-                supported+=("$core")
-              else
-                echo "Skipping $core on $port (no libretro build)"
-              fi
-            done <<< "$port_cores"
-            [[ ${#supported[@]} -gt 0 ]] || continue
-            cores="$(core_matrix "${supported[@]}")"
-            row="$(port_matrix "$port" | jq -ce '.include[0]')"
-            builds="$(jq -c --argjson row "$row" --arg cores "$cores" '
-              . + [{port: $row.platform, runner: $row.runner, docker_platforms: $row.docker_platforms, $cores}]
-            ' <<< "$builds")"
-          done < <(port_list)
-          printf 'builds=%s\n' "$builds" >> "$GITHUB_OUTPUT"
+        run: make --no-print-directory -s cores-plan >> "$GITHUB_OUTPUT"
 
   build:
     name: ${{ matrix.port }}

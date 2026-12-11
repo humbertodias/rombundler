@@ -1,7 +1,7 @@
 # PlayStation 2
 
-    bash build.sh ps2
-    bash build.sh ps2 --fetch-core fceumm --rom /path/to/game.nes
+    make build PORT=ps2
+    make build PORT=ps2 CORE=fceumm ROM=/path/to/game.nes
 
 Copy the contents of dist/ROMBundler-PS2-<core>-mips/ to a writable device and
 launch ROMBUNDLER.ELF. Keep config.ini and the ROM alongside it. The app writes

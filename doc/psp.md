@@ -2,9 +2,9 @@
 
 Run:
 
-    bash build.sh psp
-    bash build.sh psp --fetch-core fceumm --rom /path/to/game.nes
-    bash build.sh psp --core /path/to/psp_libretro.a --rom /path/to/game.rom
+    make build PORT=psp
+    make build PORT=psp CORE=fceumm ROM=/path/to/game.nes
+    make build PORT=psp CORE_LIB=/path/to/psp_libretro.a ROM=/path/to/game.rom
 
 The Docker build writes an EBOOT.PBP and configuration to
 dist/ROMBundler-PSP-<core>-mips/. Copy the contents to PSP/GAME/ROMBundler

@@ -4,7 +4,7 @@
 # (Xcode license: https://www.apple.com/legal/sla/docs/xcode.pdf) and retargets
 # TBD stubs at tvOS so ld64 emits a tvOS Mach-O.
 #
-#   bash scripts/build.sh tvos
+#   make build PORT=tvos
 #
 # SDL3 is FetchContent (Metal). MacOSX SDK is still required to build osxcross.
 

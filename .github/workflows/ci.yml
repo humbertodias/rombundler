@@ -65,30 +65,7 @@ jobs:
         env:
           PLATFORM: ${{ inputs.platform || 'all' }}
           CORE: ${{ inputs.core || 'dummy' }}
-        run: |
-          set -euo pipefail
-          ROOT="$PWD"
-          source ./cores.sh
-          matrix="$(port_matrix "$PLATFORM")" || {
-            echo "Unknown build platform: $PLATFORM" >&2
-            exit 1
-          }
-          core="$(core_select_one "$CORE")"
-          ports="$(jq -r '.include[].platform' <<< "$matrix" | sort -u)"
-          while IFS= read -r port; do
-            if core_supports_port "$port" "$core"; then
-              continue
-            fi
-            if [[ "$PLATFORM" == all ]] && port_skips_unsupported_core_in_all "$port"; then
-              echo "$core has no $port recipe. Excluding $port from the all-platform build."
-              matrix="$(jq -c --arg port "$port" '.include |= map(select(.platform != $port))' <<< "$matrix")"
-            else
-              echo "$core has no libretro build for $port. Select a compatible platform." >&2
-              exit 1
-            fi
-          done <<< "$ports"
-          printf 'core=%s\n' "$core" >> "$GITHUB_OUTPUT"
-          printf 'matrix=%s\n' "$matrix" >> "$GITHUB_OUTPUT"
+        run: make --no-print-directory -s ci-plan >> "$GITHUB_OUTPUT"
 
   build:
     needs: plan
@@ -135,20 +112,15 @@ jobs:
         env:
           SKIP_DOCKER_BUILD: "1"
           CORE_KEY: ${{ needs.plan.outputs.core }}
+          PORT: ${{ matrix.platform }}
+          VARIANT: ${{ matrix.extra }}
+          FETCH_CORE: ${{ matrix.fetch_core }}
         run: |
           set -euo pipefail
-          args=("${{ matrix.platform }}")
-          if [[ -n "${{ matrix.extra }}" ]]; then
-            args+=("${{ matrix.extra }}")
-          fi
-          core_slug=dummy
-          if [[ "${CORE_KEY}" != "dummy" && "${{ matrix.fetch_core }}" == true ]]; then
-            args+=(--fetch-core "${CORE_KEY}")
-            core_slug="${CORE_KEY}"
-          fi
-          echo "CORE_SLUG=${core_slug}" >> "$GITHUB_ENV"
-          echo "build.sh ${args[*]}"
-          bash build.sh "${args[@]}"
+          core=dummy
+          if [[ "$FETCH_CORE" == true ]]; then core="$CORE_KEY"; fi
+          printf 'CORE_SLUG=%s\n' "$core" >> "$GITHUB_ENV"
+          make build PORT="$PORT" VARIANT="$VARIANT" CORE="$core"
 
       - name: Verify PS4 package
         if: matrix.platform == 'ps4'
