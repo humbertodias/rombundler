@@ -176,10 +176,12 @@ void input_poll(void)
 	SDL_Event event;
 	while (SDL_PollEvent(&event)) {
 		switch (event.type) {
+#ifdef ROMBUNDLER_PANDORA
 		case SDL_EVENT_KEY_DOWN:
 			if (event.key.scancode == SDL_SCANCODE_ESCAPE)
 				platform_set_should_close(true);
 			break;
+#endif
 		case SDL_EVENT_QUIT:
 			platform_set_should_close(true);
 			break;
@@ -213,6 +215,7 @@ void input_set_keyboard_callback(retro_keyboard_event_t callback)
 
 int16_t input_state(unsigned port, unsigned device, unsigned index, unsigned id)
 {
+#ifdef ROMBUNDLER_PANDORA
 	if (port == 0 && device == RETRO_DEVICE_JOYPAD && id <= RETRO_DEVICE_ID_JOYPAD_R) {
 		static const SDL_Scancode keys[] = {
 			[RETRO_DEVICE_ID_JOYPAD_B] = SDL_SCANCODE_END,
@@ -231,6 +234,7 @@ int16_t input_state(unsigned port, unsigned device, unsigned index, unsigned id)
 		if (SDL_GetKeyboardState(NULL)[keys[id]])
 			return 1;
 	}
+#endif
 	if (port >= SDL_arraysize(pads) || !pads[port])
 		return 0;
 
