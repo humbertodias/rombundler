@@ -19,6 +19,7 @@ on:
           - macos
           - switch
           - dreamcast
+          - ps3
           - vita
           - ps4
           - ps5
@@ -72,6 +73,10 @@ jobs:
           fi
           if [[ "$PLATFORM" == all ]] && ! core_supports_port dreamcast "$core"; then
             matrix="$(jq -c '.include |= map(select(.platform != "dreamcast"))' <<< "$matrix")"
+          fi
+          if [[ "$PLATFORM" == all ]] && ! core_supports_port ps3 "$core"; then
+            echo "$core has no ps3 recipe. Excluding ps3 from the all-platform build."
+            matrix="$(jq -c '.include |= map(select(.platform != "ps3"))' <<< "$matrix")"
           fi
           ports="$(jq -r '.include[].platform' <<< "$matrix" | sort -u)"
           while IFS= read -r port; do
