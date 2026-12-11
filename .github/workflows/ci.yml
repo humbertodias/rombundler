@@ -70,6 +70,10 @@ jobs:
             echo "$core has no PS4 recipe. Excluding PS4 from the all-platform build."
             matrix="$(jq -c '.include |= map(select(.platform != "ps4"))' <<< "$matrix")"
           fi
+          if [[ "$PLATFORM" == all ]] && ! core_supports_port tvos "$core"; then
+            echo "$core has no tvos recipe. Excluding tvos from the all-platform build."
+            matrix="$(jq -c '.include |= map(select(.platform != "tvos"))' <<< "$matrix")"
+          fi
           ports="$(jq -r '.include[].platform' <<< "$matrix" | sort -u)"
           while IFS= read -r port; do
             if ! core_supports_port "$port" "$core"; then
