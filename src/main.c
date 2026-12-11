@@ -1,5 +1,5 @@
-#ifdef ROMBUNDLER_PS2
-#include <SDL2/SDL_main.h>
+#ifdef ROMBUNDLER_SDL_MAIN_HEADER
+#include ROMBUNDLER_SDL_MAIN_HEADER
 #elif defined(ROMBUNDLER_APPLE_MOBILE)
 #include <SDL3/SDL_main.h>
 #endif
@@ -55,9 +55,9 @@ static void app_loaded(void)
 }
 
 int main(int argc, char *argv[]) {
-#ifdef ROMBUNDLER_PS2
+#ifdef ROMBUNDLER_APP_DIRECTORY_INIT
 	if (argc > 0)
-		ps2_set_app_directory(argv[0]);
+		ROMBUNDLER_APP_DIRECTORY_INIT(argv[0]);
 #else
 	(void)argc;
 	(void)argv;
