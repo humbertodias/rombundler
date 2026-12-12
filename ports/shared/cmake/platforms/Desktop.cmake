@@ -22,7 +22,8 @@ if (WIN32)
   target_link_libraries (rombundler PRIVATE glfw ${_openal_target})
   target_compile_definitions (rombundler PRIVATE AL_LIBTYPE_STATIC)
   set_target_properties (rombundler PROPERTIES WIN32_EXECUTABLE TRUE)
-  target_link_options (rombundler PRIVATE -static-libgcc -static-libstdc++)
+  # Include MinGW's POSIX threading runtime in the executable.
+  target_link_options (rombundler PRIVATE -static)
   target_link_libraries (rombundler PRIVATE
     gdi32 user32 shell32 imm32 ole32 uuid winmm ksuser avrt setupapi cfgmgr32 opengl32
   )
