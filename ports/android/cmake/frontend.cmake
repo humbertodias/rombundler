@@ -40,6 +40,7 @@ endif ()
 configure_file ("${CMAKE_CURRENT_LIST_DIR}/../assets/config.ini.in" config.ini @ONLY)
 file (GLOB_RECURSE _gradle CONFIGURE_DEPENDS LIST_DIRECTORIES false "${CMAKE_CURRENT_LIST_DIR}/../packaging/gradle/*")
 find_program (GRADLE gradle REQUIRED)
+set (_gradle_assemble "${CMAKE_CURRENT_LIST_DIR}/assemble-apk.cmake")
 set (ROMBUNDLER_INSTALL_PLATFORM "Android ARM64")
 set (ROMBUNDLER_INSTALL_STEPS "Install ROMBundler.apk on an ARM64 Android device.")
 set (ROMBUNDLER_INSTALL_DATA "The application extracts the bundled ROM and config into private app storage.")
@@ -58,9 +59,9 @@ add_custom_command (
   COMMAND "${CMAKE_COMMAND}" -E copy config.ini "${_assets}/config.ini"
   ${_rom_command}
   COMMAND "${CMAKE_COMMAND}" -E env "GRADLE_USER_HOME=${CMAKE_CURRENT_BINARY_DIR}/gradle-cache"
-    "${GRADLE}" -p "${_apk_work}" --no-daemon --no-watch-fs assembleDebug
+    "${CMAKE_COMMAND}" "-DGRADLE=${GRADLE}" "-DPROJECT_DIR=${_apk_work}" -P "${_gradle_assemble}"
   COMMAND "${CMAKE_COMMAND}" -E copy "${_apk_work}/app/build/outputs/apk/debug/app-debug.apk" "${STAGE_DIR}/ROMBundler.apk"
-  DEPENDS rombundler SDL3-shared "${CMAKE_CURRENT_BINARY_DIR}/config.ini" ${_gradle} ${_rom}
+  DEPENDS rombundler SDL3-shared "${CMAKE_CURRENT_BINARY_DIR}/config.ini" "${_gradle_assemble}" ${_gradle} ${_rom}
   VERBATIM
 )
 add_custom_target (android_apk ALL DEPENDS "${STAGE_DIR}/ROMBundler.apk")
