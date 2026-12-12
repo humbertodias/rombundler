@@ -131,7 +131,7 @@ The native build stages the library under `cores/<host>-native/`. `STATIC=0` is 
 
 In the GitHub Actions **Cores** workflow, the **static** dropdown defaults to `auto`, which uses each port's usual format. Select `0` for desktop shared libraries or `1` for static cores. When you select all platforms, the planner includes the platforms compatible with that format. The same selection applies to Docker builds from the command line, for example `make -f Makefile.libretro PORT=linux CORE=genesis STATIC=1`.
 
-For HAMOOPI, desktop `STATIC=1` applies a patch to the temporary source checkout to enable its static CMake target. Use a native toolchain or select Linux or macOS with Docker. For macOS Docker builds, set `VARIANT=arm64` to target Apple Silicon. The build stores the static package in `hamoopi-static/` alongside the shared package in `hamoopi/`.
+For HAMOOPI, desktop `STATIC=1` enables its upstream static CMake target. Use a native toolchain or select Linux or macOS with Docker. For macOS Docker builds, set `VARIANT=arm64` to target Apple Silicon. The build stores the static package in `hamoopi-static/` alongside the shared package in `hamoopi/`.
 
 ### Desktop
 

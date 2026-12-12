@@ -79,7 +79,7 @@ CORE_PACKAGE_FILE_HAMOOPI := system/hamoopi/SETUP.lua
 CORE_PACKAGE_FILE := $(CORE_PACKAGE_FILE_$(CORE_KEY))
 CORE_PACKAGE_NAME := $(CORE_SLUG)$(if $(and $(CORE_FORCE_STATIC),$(CORE_PACKAGE_FILE)),-static)
 CORE_OUT := cores/$(PORT)$(if $(or $(PORT_CORE_PACKAGE_VAR),$(CORE_PACKAGE_FILE)),/$(CORE_PACKAGE_NAME)/cores)
-CORE_PATCH := $(if $(and $(CORE_FORCE_STATIC),$(filter HAMOOPI,$(CORE_KEY))),$(ROOT)/ports/shared/mk/hamoopi-desktop-static.patch)
+HAMOOPI_STATIC := $(and $(CORE_FORCE_STATIC),$(filter HAMOOPI,$(CORE_KEY)))
 CORE_EXTENSIONS ?= $(or $(PORT_CORE_SHARED_EXT),a bc)
 CORE_FIND_PATTERNS := $(foreach ext,$(CORE_EXTENSIONS),-name '*_libretro*.$(ext)' -o -name '$(CORE_SLUG).$(ext)' -o -name 'lib$(CORE_SLUG).$(ext)' -o) -false
 CORE_PACKAGE_FIND_PATTERNS := $(foreach ext,$(CORE_EXTENSIONS),-name '*.$(ext)' -o) -false
@@ -95,7 +95,7 @@ CORE_COMMAND := $(CORE_MAKE_WRAPPER) $(CORE_COMMAND) \
   $(CORE_MAKE_COMPILERS) $(if $(findstring TARGET=,$(DEFAULT_COMMAND)),,$(if $(CORE_TARGET_SUFFIX),TARGET=$(CORE_SLUG)_libretro_$(CORE_TARGET_SUFFIX).a)) \
   $(if $(findstring -j,$(DEFAULT_COMMAND)),,-j$(CORE_JOBS)) $(PORT_CORE_MAKE_FLAGS) \
   $(if $(CORE_FORCE_STATIC),STATIC_LINKING=1 TARGET=$(CORE_SLUG)_libretro.a) \
-  $(if $(CORE_PATCH),CMAKE_ARGS=$(call quote,-DHAMOOPI_LIBRETRO_STATIC=ON $(PORT_CORE_CMAKE_ARGS))) $(MAKE_FLAGS)
+  $(if $(HAMOOPI_STATIC),CMAKE_ARGS=$(call quote,-DHAMOOPI_LIBRETRO_STATIC=ON $(PORT_CORE_CMAKE_ARGS))) $(MAKE_FLAGS)
 else ifeq ($(CORE_METHOD),cmake)
 CORE_COMMAND := $(CORE_CMAKE_WRAPPER) $(CORE_COMMAND) \
   $(if $(or $(findstring --parallel,$(DEFAULT_COMMAND)),$(findstring -j,$(DEFAULT_COMMAND))),,-j$(CORE_JOBS))
@@ -135,7 +135,7 @@ validate-core:
 	  { echo '$(CORE_KEY) needs a $(PORT) build recipe' >&2; exit 1; }
 ifeq ($(CORE_FORCE_STATIC),1)
 	@test '$(CORE_METHOD)' = make || { echo 'STATIC=1 requires a Make-based core recipe with static build support' >&2; exit 1; }
-	@test -z '$(if $(filter windows,$(PORT)),$(CORE_PATCH))' || \
+	@test -z '$(if $(filter windows,$(PORT)),$(HAMOOPI_STATIC))' || \
 	  { echo 'Static HAMOOPI on Windows requires a native toolchain' >&2; exit 1; }
 endif
 
@@ -152,7 +152,6 @@ endif
 	work=$$(mktemp -d "cores/build/$(PORT)/$(CORE_KEY).XXXXXX"); \
 	trap 'rm -rf "$$work"' EXIT; \
 	git clone --depth 1 $(if $(CORE_BRANCH),--branch $(call quote,$(CORE_BRANCH))) $(call quote,$(CORE_REPO)) "$$work"; \
-	$(if $(CORE_PATCH),git -C "$$work" apply "$(CORE_PATCH)";) \
 	$(CORE_RUN); \
 	check_archive() { \
 	  if [[ "$(CORE_FORCE_STATIC)" = 1 && "$$(head -c 8 "$$1")" != '!<arch>' ]]; then \
