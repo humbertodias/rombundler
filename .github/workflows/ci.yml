@@ -51,9 +51,12 @@ on:
         description: Build matrix already resolved by the caller
         type: string
         default: ""
+      static:
+        type: string
+        default: auto
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}-${{ inputs.platform || 'all' }}-${{ inputs.core || 'dummy' }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}-${{ inputs.platform || 'all' }}-${{ inputs.core || 'dummy' }}-${{ inputs.static || 'auto' }}
   cancel-in-progress: true
 
 jobs:
@@ -131,10 +134,11 @@ jobs:
           CORE_KEY: ${{ matrix.core }}
           PORT: ${{ matrix.platform }}
           VARIANT: ${{ matrix.extra }}
+          STATIC: ${{ inputs.static || 'auto' }}
         run: |
           set -euo pipefail
           printf 'CORE_SLUG=%s\n' "$CORE_KEY" >> "$GITHUB_ENV"
-          make -C "ports/$PORT" VARIANT="$VARIANT" CORE="$CORE_KEY"
+          make -C "ports/$PORT" VARIANT="$VARIANT" CORE="$CORE_KEY" STATIC="$STATIC"
           artifact_path="$(make --no-print-directory -s -C "ports/$PORT" artifact-path VARIANT="$VARIANT")"
           printf 'artifact_path=%s\n' "$artifact_path" >> "$GITHUB_OUTPUT"
 
@@ -163,7 +167,7 @@ jobs:
       - name: Upload
         uses: actions/upload-artifact@v7
         with:
-          name: ROMBundler-${{ matrix.artifact }}-${{ env.CORE_SLUG }}
+          name: ROMBundler-${{ matrix.artifact }}-${{ env.CORE_SLUG }}${{ inputs.static == '1' && matrix.core != 'dummy' && '-static' || '' }}
           path: ${{ steps.build.outputs.artifact_path }}
           if-no-files-found: error
           retention-days: 14

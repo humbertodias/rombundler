@@ -94,11 +94,10 @@ def select_pairs(ports, requested, cores, push=False, standalone=False, linkage=
             if standalone and core == "dummy":
                 continue
             if (standalone or core == "dummy" or port["bundle_core"]) and supports(port, core, cores):
-                if linkage == "1" and port["shared_core"]:
-                    if cores[core][0] != "make" or (core == "HAMOOPI" and name == "windows"):
-                        if explicit and len(ports) == 1:
-                            raise ValueError(f"{core} has no static Libretro recipe for {name}.")
-                        continue
+                if linkage == "1" and port["shared_core"] and core != "dummy" and cores[core][0] != "make":
+                    if explicit and len(ports) == 1:
+                        raise ValueError(f"{core} has no static Libretro recipe for {name}.")
+                    continue
                 yield name, core
             elif explicit and len(ports) == 1:
                 if not standalone and port["has_core_build"] and not port["bundle_core"]:
@@ -138,8 +137,20 @@ def plan(action):
 
     event = os.environ.get("EVENT_NAME")
     requested = os.environ.get("CORE_INPUT") or "dummy"
+    linkage = "auto" if action == "cd-plan" and event == "release" else os.environ.get("STATIC") or "auto"
+    if linkage not in ("auto", "0", "1"):
+        raise ValueError("STATIC must be auto, 0, or 1")
+    if linkage == "0":
+        selected = {name: port for name, port in selected.items()
+                    if port["has_core_build"] and port["shared_core"]}
+        if not selected:
+            raise ValueError(f"STATIC=0 requires a platform that builds shared cores. Got {platform}.")
+
     if action == "cd-plan":
-        pairs = list(select_pairs(selected, "dummy" if event == "release" else requested, cores))
+        pairs = list(select_pairs(selected, "dummy" if event == "release" else requested, cores,
+                                  linkage=linkage))
+        if not pairs:
+            raise ValueError(f"No compatible platform for {requested} with STATIC={linkage}.")
         # Keep the outer CD matrix at one job per core, with the port matrix passed to CI.
         by_core = {}
         for name, core in pairs:
@@ -159,14 +170,6 @@ def plan(action):
     if action == "cores-plan":
         if platform != "all" and not ports[platform]["has_core_build"]:
             raise ValueError(f"No libretro build for {platform}")
-        linkage = os.environ.get("STATIC") or "auto"
-        if linkage not in ("auto", "0", "1"):
-            raise ValueError("STATIC must be auto, 0, or 1")
-        if linkage == "0":
-            selected = {name: port for name, port in selected.items()
-                        if port["has_core_build"] and port["shared_core"]}
-            if not selected:
-                raise ValueError(f"STATIC=0 requires a platform that builds shared cores. Got {platform}.")
         by_port = {}
         for name, core in select_pairs(selected, requested, cores, push=event == "push",
                                        standalone=True, linkage=linkage):

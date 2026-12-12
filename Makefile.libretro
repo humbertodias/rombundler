@@ -137,8 +137,6 @@ validate-core:
 	  { echo '$(CORE_KEY) needs a $(PORT) build recipe' >&2; exit 1; }
 ifeq ($(CORE_FORCE_STATIC),1)
 	@test '$(CORE_METHOD)' = make || { echo 'STATIC=1 requires a Make-based core recipe with static build support' >&2; exit 1; }
-	@test -z '$(if $(filter windows,$(PORT)),$(HAMOOPI_STATIC))' || \
-	  { echo 'Static HAMOOPI on Windows requires a native toolchain' >&2; exit 1; }
 endif
 
 upload-path: validate-core

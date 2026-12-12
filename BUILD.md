@@ -129,9 +129,9 @@ make -f Makefile.libretro CORE=genesis_plus_gx STATIC=1
 
 The native build stages the library under `cores/<host>-native/`. `STATIC=0` is the native default and selects `.dylib` on macOS, `.so` on Linux, and `.dll` on Windows for `core` in `config.ini`. For desktop builds, `STATIC=1` selects `.a` for link-time use and requires a Make recipe that supports `STATIC_LINKING`. Build the archive with the toolchain for the frontend's target before passing it as `CORE_LIB`.
 
-In the GitHub Actions **Cores** workflow, the **static** dropdown defaults to `auto`, which uses each port's usual format. Select `0` for desktop shared libraries or `1` for static cores. When you select all platforms, the planner includes the platforms compatible with that format. The same selection applies to Docker builds from the command line, for example `make -f Makefile.libretro PORT=linux CORE=genesis STATIC=1`.
+In the GitHub Actions **Cores** and **CD** workflows, the **static** dropdown defaults to `auto`, which uses each port's usual format. Select `0` for desktop shared libraries or `1` for static cores. When you select all platforms, the planner includes the platforms compatible with that format. For CD, `1` links the core into the desktop executable and gives the bundle a `-static` suffix. The equivalent local build is `make build PORT=linux CORE=hamoopi STATIC=1`. To build just the core, run `make -f Makefile.libretro PORT=linux CORE=hamoopi STATIC=1`.
 
-For HAMOOPI, desktop `STATIC=1` enables its upstream static CMake target. Use a native toolchain or select Linux or macOS with Docker. For macOS Docker builds, set `VARIANT=arm64` to target Apple Silicon. The build stores the static package in `hamoopi-static/` alongside the shared package in `hamoopi/`.
+For HAMOOPI, desktop `STATIC=1` enables its upstream static CMake target. For macOS Docker builds, set `VARIANT=arm64` to target Apple Silicon. The build stores the static core and its assets in `hamoopi-static/` alongside the shared package in `hamoopi/`.
 
 ### Desktop
 

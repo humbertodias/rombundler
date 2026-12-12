@@ -32,6 +32,15 @@ on:
           - ps4
           - ps5
           - wasm
+      static:
+        description: "Core linkage (auto = platform default, 0 = shared, 1 = static)"
+        type: choice
+        required: true
+        default: auto
+        options:
+          - auto
+          - '0'
+          - '1'
       core:
         description: "Libretro core (dummy = color bars; all = every name in cores.env)"
         type: choice
@@ -154,7 +163,7 @@ on:
           - zeebx
 
 concurrency:
-  group: cd-${{ github.workflow }}-${{ github.ref }}-${{ inputs.platform || 'all' }}-${{ inputs.core || 'dummy' }}
+  group: cd-${{ github.workflow }}-${{ github.ref }}-${{ inputs.platform || 'all' }}-${{ inputs.core || 'dummy' }}-${{ inputs.static || 'auto' }}
   cancel-in-progress: true
 
 jobs:
@@ -172,6 +181,7 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           CORE_INPUT: ${{ inputs.core || 'dummy' }}
           PLATFORM: ${{ inputs.platform || 'all' }}
+          STATIC: ${{ inputs.static || 'auto' }}
         run: make --no-print-directory -s cd-plan >> "$GITHUB_OUTPUT"
 
   build:
@@ -187,6 +197,7 @@ jobs:
     with:
       publish_release: ${{ github.event_name == 'release' }}
       core: ${{ matrix.core }}
+      static: ${{ inputs.static || 'auto' }}
       platform: ${{ inputs.platform || 'all' }}
       build_matrix: ${{ matrix.matrix }}
     secrets: inherit
@@ -203,5 +214,6 @@ jobs:
       runner: ${{ fromJSON(needs.plan.outputs.wasm_build).runner }}
       docker_platforms: ${{ fromJSON(needs.plan.outputs.wasm_build).docker_platforms }}
       cores: ${{ fromJSON(needs.plan.outputs.wasm_build).cores }}
+      static: ${{ inputs.static || 'auto' }}
       upload_archive: false
       publish_release: ${{ github.event_name == 'release' }}

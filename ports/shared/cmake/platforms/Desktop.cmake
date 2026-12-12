@@ -1,5 +1,15 @@
 # GLFW + OpenAL ports (Linux, Windows, macOS).
 
+get_filename_component (_core_ext "${ROMBUNDLER_CORE_LIBRARY}" LAST_EXT)
+set (_hamoopi_archive OFF)
+if (_core_ext STREQUAL CMAKE_STATIC_LIBRARY_SUFFIX AND ROMBUNDLER_CORE_LIBRARY MATCHES "/hamoopi_libretro\\.a$")
+  set (_hamoopi_archive ON)
+  if (APPLE AND CMAKE_CROSSCOMPILING AND NOT CMAKE_HOST_APPLE)
+    enable_language (OBJC)
+    set (_availability_src "${ROMBUNDLER_SHARED_DIR}/src/apple/availability.m")
+  endif ()
+endif ()
+
 include ("${ROMBUNDLER_SHARED_DIR}/cmake/FetchDeps.cmake")
 
 set (ROMBUNDLER_PLATFORM_SOURCES
@@ -7,11 +17,34 @@ set (ROMBUNDLER_PLATFORM_SOURCES
   "${ROMBUNDLER_SHARED_DIR}/src/desktop/platform.c"
   "${ROMBUNDLER_SHARED_DIR}/src/desktop/audio.c"
   "${ROMBUNDLER_SHARED_DIR}/src/desktop/input.c"
+  ${_availability_src}
 )
 set (ROMBUNDLER_PLATFORM_INCLUDES
   "${ROMBUNDLER_SHARED_DIR}/src/desktop"
 )
+if (_core_ext STREQUAL CMAKE_STATIC_LIBRARY_SUFFIX)
+  list (PREPEND ROMBUNDLER_PLATFORM_INCLUDES "${ROMBUNDLER_SHARED_DIR}/src/static")
+  list (APPEND ROMBUNDLER_PLATFORM_SOURCES "${ROMBUNDLER_SHARED_DIR}/src/static/libretro_compat.c")
+  string (APPEND BUNDLE_NAME "-static")
+  set (STAGE_DIR "${DIST_DIR}/${BUNDLE_NAME}")
+endif ()
 rombundler_add_frontend ()
+
+if (_core_ext STREQUAL CMAKE_STATIC_LIBRARY_SUFFIX)
+  target_link_libraries (rombundler PRIVATE "${ROMBUNDLER_CORE_LIBRARY}")
+  if (_hamoopi_archive)
+    if (APPLE)
+      target_link_libraries (rombundler PRIVATE
+        "-framework Foundation" "-framework Carbon" "-framework ForceFeedback"
+        "-framework GameController" "-framework CoreHaptics" "-framework CoreGraphics"
+        "-framework Metal" "-framework QuartzCore" "-framework AVFoundation"
+        "-framework CoreMedia" "-framework UniformTypeIdentifiers"
+      )
+    elseif (WIN32)
+      target_link_libraries (rombundler PRIVATE advapi32 oleaut32 version)
+    endif ()
+  endif ()
+endif ()
 
 set (_openal_target OpenAL)
 if (TARGET OpenAL::OpenAL)
@@ -75,9 +108,16 @@ endif ()
 set (_desktop_config "${ROMBUNDLER_SHARED_DIR}/assets/desktop/config.ini")
 set (_desktop_files "$<TARGET_FILE:rombundler>" "${ROMBUNDLER_SHARED_DIR}/docs/desktop.md")
 set (_desktop_dirs "")
-get_filename_component (_core_ext "${ROMBUNDLER_CORE_LIBRARY}" LAST_EXT)
-if (_core_ext STREQUAL CMAKE_SHARED_LIBRARY_SUFFIX)
-  get_filename_component (_core_name "${ROMBUNDLER_CORE_LIBRARY}" NAME)
+if (_core_ext STREQUAL CMAKE_SHARED_LIBRARY_SUFFIX OR _core_ext STREQUAL CMAKE_STATIC_LIBRARY_SUFFIX)
+  set (_core_path "")
+  if (_core_ext STREQUAL CMAKE_SHARED_LIBRARY_SUFFIX)
+    get_filename_component (_core_name "${ROMBUNDLER_CORE_LIBRARY}" NAME)
+    set (_core_path "./${_core_name}")
+    list (APPEND _desktop_files "${ROMBUNDLER_CORE_LIBRARY}")
+    set_property (TARGET rombundler APPEND PROPERTY LINK_DEPENDS "${ROMBUNDLER_CORE_LIBRARY}")
+  else ()
+    set (ROMBUNDLER_INSTALL_DATA "The Libretro core is linked into the executable. Set the content path in config.ini when required.")
+  endif ()
   get_filename_component (_core_dir "${ROMBUNDLER_CORE_LIBRARY}" DIRECTORY)
   get_filename_component (_package_dir "${_core_dir}" DIRECTORY)
   get_filename_component (_core_dir_name "${_core_dir}" NAME)
@@ -94,12 +134,10 @@ if (_core_ext STREQUAL CMAKE_SHARED_LIBRARY_SUFFIX)
   endif ()
   file (READ "${_desktop_config}" _config)
   string (REGEX REPLACE "title = [^\n]*" "title = ${ROMBUNDLER_CORE_NAME}" _config "${_config}")
-  string (REGEX REPLACE "core = [^\n]*" "core = ./${_core_name}" _config "${_config}")
+  string (REGEX REPLACE "core = [^\n]*" "core = ${_core_path}" _config "${_config}")
   string (REGEX REPLACE "rom = [^\n]*" "rom = ${_rom}" _config "${_config}")
   set (_desktop_config "${CMAKE_CURRENT_BINARY_DIR}/config.ini")
   file (CONFIGURE OUTPUT "${_desktop_config}" CONTENT "${_config}" @ONLY)
-  list (APPEND _desktop_files "${ROMBUNDLER_CORE_LIBRARY}")
-  set_property (TARGET rombundler APPEND PROPERTY LINK_DEPENDS "${ROMBUNDLER_CORE_LIBRARY}")
 endif ()
 set_property (TARGET rombundler APPEND PROPERTY LINK_DEPENDS "${_desktop_config}")
 rombundler_package_dist (FILES ${_desktop_files} "${_desktop_config}" DIRECTORIES ${_desktop_dirs})

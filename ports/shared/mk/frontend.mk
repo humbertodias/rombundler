@@ -38,7 +38,8 @@ endif
 export CORE CORE_LIB ROM ROMBUNDLER_CORE_NAME PORT_ROM_VAR PORT_CORE_PACKAGE_VAR MAKE_FLAGS
 
 # The build recipe also runs CMake, so suppress the whole recipe on make -n.
-LIBRETRO_MAKE = $(MAKE) --no-print-directory -C "$(ROOT)" -f Makefile.libretro PORT="$(PORT)" $(if $(filter 1,$(PORT_BUNDLE_SHARED_CORE)),STATIC=0)
+STATIC ?= auto
+LIBRETRO_MAKE = $(MAKE) --no-print-directory -C "$(ROOT)" -f Makefile.libretro PORT="$(PORT)" STATIC="$(STATIC)"
 POST_BUILD = $(MAKE) --no-print-directory -f "$(FRONTEND_MAKEFILE)" $(PORT_POST_BUILD)
 
 .PHONY: build shell sdk validate artifact-path
