@@ -17,6 +17,7 @@ The Make targets use per-port Docker images by default and require GNU Make. See
 make -C ports/psp
 make -C ports/psp CORE=fceumm ROM=/path/to/game.nes
 make -f Makefile.libretro PORT=psp CORE=fceumm
+make -f Makefile.libretro PORT=macos CORE=genesis
 make -C ports/tvos VARIANT=simulator
 ```
 
@@ -26,7 +27,7 @@ Run `make libretro PORT=<port> CORE=<name>` to compile a supported core from [`c
 
 Ports that link static cores accept `CORE=<name>` in the frontend build or `CORE_LIB` for a prebuilt archive. For desktop builds, build the frontend and the core separately. The core build writes a `.dylib`, `.so` or `.dll` under `cores/<port>/`. Copy it into the frontend bundle and set `core` in `config.ini` to load it at runtime. [Desktop guide](ports/shared/docs/desktop.md)
 
-Cores uses the default target for each port. For a standalone macOS ARM64 core, pass `VARIANT=arm64`. For an iOS or tvOS simulator core, pass `VARIANT=simulator`.
+Cores uses the default target for each port. The macOS Genesis Plus GX build produces `cores/macos/genesis_plus_gx_libretro_x86_64.dylib` by default. Pass `VARIANT=arm64` on Apple Silicon to build `genesis_plus_gx_libretro_arm64.dylib`. For an iOS or tvOS simulator core, pass `VARIANT=simulator`.
 
 Use `ROM` to include a game on ports that support it. `make loader PORT=wasm` builds the GitHub Pages loader. `make side-module PORT=wasm SIDE_MODULE=core.a` creates `dist/<core>.wasm`.
 
@@ -80,11 +81,13 @@ CI_ARTIFACT := example-powerpc
 
 A single CI target needs only `CI_ARTIFACT`. The defaults are `ubuntu-24.04`, 90 minutes and `linux/amd64`. Set `CI_RUNNER`, `CI_TIMEOUT` or `CI_DOCKER_PLATFORM` to override them. Use `CI_ROWS` for multiple targets. Each row contains artifact, runner, variant, timeout and Docker platform, separated by `|`. Separate rows with spaces.
 
-A port that builds cores from the catalog sets `PORT_MAKE_PLATFORM` in its `port.mk`. Keep Docker image settings, core compatibility, toolchain flags such as `PORT_CORE_MAKE_FLAGS`, and CI targets in that file. The root `Makefile.libretro` loads the settings for the selected `PORT`. The frontend includes its local `port.mk` before `include ../shared/mk/port.mk ../shared/mk/frontend.mk`. An empty `PORT_ALLOWED_CORES` enables the full catalog, subject to the port's build method and exclusions.
+A port that builds cores from the catalog sets `PORT_MAKE_PLATFORM` in its `port.mk`. Keep Docker image settings, toolchain flags such as `PORT_CORE_MAKE_FLAGS`, and CI targets in that file. The root `Makefile.libretro` loads the settings for the selected `PORT`. The frontend includes its local `port.mk` before `include ../shared/mk/port.mk ../shared/mk/frontend.mk`.
+
+Ports use the full catalog in [`cores.env`](cores.env) by default. The shared [port rules](ports/shared/mk/port.mk) record known incompatibilities and report which toolchain settings each port provides. The build and the CI planner use that information to select compatible cores.
 
 The Cores workflow calls `ci-build`, which uses the port's `CI_CORE_TARGET` and defaults to `build`. WASM selects `side-module`. Desktop ports set `PORT_CORE_SHARED_EXT` to publish libraries for runtime loading.
 
-Core-specific recipes live in `ports/shared/mk/recipes/`. A `port-recipe` entry in `cores.env` is available on ports that list the core in `PORT_CORE_RECIPES` and allow it under their compatibility rules. Toolchain settings live in the port's Makefiles.
+Each record in [`cores.env`](cores.env) uses `CORE_NAME=URL,BRANCH,BUILD_CMD`. The build command runs from the cloned repository. In the command, `@port@` expands to the selected port. An explicit `@cmake_config@` or `@cargo_config@` requires the corresponding toolchain configuration. The root [Makefile.libretro](Makefile.libretro) publish the HAMOOPI archive and its system files together.
 
 For a new port that requires explicit CMake selection, put this guard at the top of `cmake/platform.cmake`:
 
@@ -117,14 +120,16 @@ For a target that links a static Libretro core, compile the core separately and 
 
 ### Libretro cores
 
-From the repository root, use `Makefile.libretro` to build a core from [`cores.env`](cores.env) with the local macOS or Linux toolchain.
+From the repository root, use `Makefile.libretro` to build a core from [`cores.env`](cores.env) with the local macOS, Linux, or Windows toolchain. On Windows, use an MSYS2 shell with a native GCC toolchain, such as UCRT64, and put GNU Make and Git on `PATH`.
 
 ```shell
 make -f Makefile.libretro CORE=genesis_plus_gx STATIC=0
 make -f Makefile.libretro CORE=genesis_plus_gx STATIC=1
 ```
 
-The build stages the library under `cores/macos-native/` on macOS or `cores/linux-native/` on Linux. `STATIC=0` is the default and builds a `.dylib` or `.so` for `core` in `config.ini`. `STATIC=1` builds an `.a` for link-time use and requires an upstream Make recipe that supports `STATIC_LINKING`. Build the archive with the toolchain for the frontend's target before passing it as `CORE_LIB`. Catalog entries with platform-specific recipes still use the corresponding port build.
+The build finds the library produced by the core and stages it under `cores/<host>-native/`. `STATIC=0` is the default and selects `.dylib` on macOS, `.so` on Linux, and `.dll` on Windows for `core` in `config.ini`. The desktop Docker ports also accept explicit `STATIC=0`. Native `STATIC=1` selects `.a` for link-time use and requires a Make recipe that supports `STATIC_LINKING`. Build the archive with the toolchain for the frontend's target before passing it as `CORE_LIB`. Catalog entries with platform-specific recipes still use the corresponding port build.
+
+For HAMOOPI, `make -f Makefile.libretro CORE=hamoopi STATIC=1` applies a patch to the temporary source checkout to enable its static CMake target. The static package goes under `cores/<host>-native/hamoopi-static/` alongside the dynamic package in `hamoopi/`.
 
 ### Desktop
 

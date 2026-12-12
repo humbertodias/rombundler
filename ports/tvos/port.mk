@@ -1,7 +1,6 @@
 PORT_LOCAL_DOCKER_PLATFORM := linux/amd64
 CI_ROWS := tvos-arm64|ubuntu-24.04||180|linux/amd64 tvos-simulator-arm64|ubuntu-24.04|simulator|180|linux/amd64
 
-PORT_ALLOWED_CORES := DUMMY FCEUMM
 PORT_PUSH_CORES := fceumm
 
 PORT_MAKE_PLATFORM := tvos-arm64

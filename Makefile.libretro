@@ -21,8 +21,16 @@ else ifeq ($(HOST_OS),Linux)
 override PORT := linux-native
 PORT_MAKE_PLATFORM := unix
 PORT_CORE_SHARED_EXT := so
+else ifneq ($(filter MINGW% MSYS% UCRT% CLANG%,$(HOST_OS)),)
+override PORT := windows-native
+PORT_MAKE_PLATFORM := win
+PORT_CORE_SHARED_EXT := dll
+ifeq ($(origin CC),default)
+CC := gcc
+endif
+CORE_MAKE_COMPILERS = CC=$(CC) CXX=$(CXX)
 else
-$(error Native Libretro builds require macOS or Linux)
+$(error Native Libretro builds require macOS, Linux, or an MSYS2 toolchain on Windows)
 endif
 
 ifeq ($(STATIC),1)
@@ -42,9 +50,145 @@ ifeq ($(strip $(PORT_MAKE_PLATFORM)),)
 $(error No Libretro build configured for $(PORT))
 endif
 ifneq ($(origin STATIC),undefined)
+ifneq ($(STATIC),0)
 $(error STATIC is for local builds. Omit PORT to use the host toolchain)
+endif
+ifeq ($(strip $(PORT_CORE_SHARED_EXT)),)
+$(error STATIC=0 requires a port that builds shared cores)
+endif
 endif
 VARIANT ?= $(PORT_DEFAULT_VARIANT)
 endif
 
-include ports/shared/mk/libretro.mk
+CORE ?=
+CORE_RESULT_FILE ?=
+CORE_JOBS ?= $$(nproc)
+CORE_CMAKE_GENERATOR ?= Ninja
+SHELL := /bin/bash
+quote = '$(subst ','"'"',$(1))'
+
+# Keep the catalog's command verbatim, including any commas after the URL and branch.
+CORE_KEY := $(shell printf '%s' $(call quote,$(CORE)) | tr '[:lower:]-' '[:upper:]_')
+ifneq ($(strip $(filter-out metadata image,$(MAKECMDGOALS))$(if $(MAKECMDGOALS),,build)),)
+CORE_RECORD := $(shell awk -v key=$(call quote,$(CORE_KEY)) 'index($$0,"=") && substr($$0,1,index($$0,"=")-1)==key { print substr($$0,index($$0,"=")+1); exit }' "$(ROOT)/cores.env")
+endif
+CORE_REPO := $(strip $(shell printf '%s\n' $(call quote,$(CORE_RECORD)) | cut -d, -f1))
+CORE_BRANCH := $(strip $(shell printf '%s\n' $(call quote,$(CORE_RECORD)) | cut -d, -f2))
+CATALOG_COMMAND := $(strip $(shell printf '%s\n' $(call quote,$(CORE_RECORD)) | cut -d, -f3-))
+CORE_SLUG := $(shell printf '%s' $(call quote,$(CORE_KEY)) | tr '[:upper:]' '[:lower:]')
+CORE_PACKAGE_FILE_HAMOOPI := system/hamoopi/SETUP.lua
+CORE_PACKAGE_FILE := $(CORE_PACKAGE_FILE_$(CORE_KEY))
+CORE_PACKAGE_NAME := $(CORE_SLUG)$(if $(and $(CORE_NATIVE_STATIC),$(CORE_PACKAGE_FILE)),-static)
+CORE_OUT := cores/$(PORT)$(if $(or $(PORT_CORE_PACKAGE_VAR),$(CORE_PACKAGE_FILE)),/$(CORE_PACKAGE_NAME)/cores)
+CORE_PATCH := $(if $(and $(CORE_NATIVE_STATIC),$(filter HAMOOPI,$(CORE_KEY))),$(ROOT)/ports/shared/mk/hamoopi-native-static.patch)
+CORE_EXTENSIONS ?= $(or $(PORT_CORE_SHARED_EXT),a bc)
+CORE_FIND_PATTERNS := $(foreach ext,$(CORE_EXTENSIONS),-name '*_libretro*.$(ext)' -o -name '$(CORE_SLUG).$(ext)' -o -name 'lib$(CORE_SLUG).$(ext)' -o) -false
+CORE_PACKAGE_FIND_PATTERNS := $(foreach ext,$(CORE_EXTENSIONS),-name '*.$(ext)' -o) -false
+DEFAULT_COMMAND := $(or $(CATALOG_COMMAND),make -f Makefile.libretro)
+CORE_REQUESTED_CONFIG := $(foreach marker,@cmake_config@ @cargo_config@,$(if $(findstring $(marker),$(DEFAULT_COMMAND)),$(marker)))
+
+CORE_COMMAND := $(subst @port@,$(PORT),$(subst @cmake_config@,-G $(CORE_CMAKE_GENERATOR) $(CORE_CMAKE_TOOLCHAIN),$(DEFAULT_COMMAND)))
+CORE_METHOD := $(firstword $(CORE_COMMAND))
+ifeq ($(CORE_METHOD),make)
+CORE_COMMAND := $(CORE_MAKE_WRAPPER) $(CORE_COMMAND) \
+  $(if $(findstring platform=,$(DEFAULT_COMMAND)),,platform=$(PORT_MAKE_PLATFORM)) \
+  $(if $(findstring fpic=,$(DEFAULT_COMMAND)),,$(CORE_MAKE_PIC)) \
+  $(CORE_MAKE_COMPILERS) $(if $(findstring TARGET=,$(DEFAULT_COMMAND)),,$(if $(CORE_TARGET_SUFFIX),TARGET=$(CORE_SLUG)_libretro_$(CORE_TARGET_SUFFIX).a)) \
+  $(if $(findstring -j,$(DEFAULT_COMMAND)),,-j$(CORE_JOBS)) $(PORT_CORE_MAKE_FLAGS) $(MAKE_FLAGS)
+else ifeq ($(CORE_METHOD),cmake)
+CORE_COMMAND := $(CORE_CMAKE_WRAPPER) $(CORE_COMMAND) \
+  $(if $(or $(findstring --parallel,$(DEFAULT_COMMAND)),$(findstring -j,$(DEFAULT_COMMAND))),,-j$(CORE_JOBS))
+else ifeq ($(CORE_METHOD),cargo)
+CORE_COMMAND += $(if $(findstring @cargo_config@,$(DEFAULT_COMMAND)),,@cargo_config@)
+endif
+
+ifneq ($(findstring @cargo_config@,$(CORE_COMMAND)),)
+CORE_CARGO_CONFIG := \
+  $(if $(findstring --target,$(DEFAULT_COMMAND)),,$(if $(CORE_CARGO_TARGET),--target $(CORE_CARGO_TARGET))) \
+  $(if $(findstring -Z build-std,$(DEFAULT_COMMAND)),,$(CORE_CARGO_BUILD_STD))
+CORE_COMMAND := $(subst @cargo_config@,$(strip $(CORE_CARGO_CONFIG)),$(CORE_COMMAND))
+CORE_DOCKER_ENV += $(CORE_CARGO_ENV)
+endif
+
+ifeq ($(CORE_BUILD_LOCAL),1)
+# Keep the outer Make invocation out of the upstream build.
+CORE_RUN = (cd "$$work"; unset MAKEFLAGS MFLAGS MAKEOVERRIDES; eval $(call quote,$(strip $(CORE_COMMAND))))
+else
+CORE_RUN = $(DOCKER_RUN) -w "/src/$$work" $(CORE_DOCKER_ENV) -e CORE_BUILD_CMD=$(call quote,$(strip $(CORE_COMMAND))) "$(IMAGE)" \
+  bash -lc 'set -euo pipefail; eval "$$CORE_BUILD_CMD"'
+endif
+
+export CORE_RESULT_FILE
+
+CI_CORE_TARGET ?= build
+LIBRETRO_TARGETS := $(sort build $(CI_CORE_TARGET))
+
+.PHONY: $(LIBRETRO_TARGETS) ci-build validate-core upload-path
+ci-build: $(CI_CORE_TARGET)
+
+validate-core:
+	@test -n $(call quote,$(CORE_REPO)) || { printf 'Unknown core: %s (see cores.env)\n' $(call quote,$(CORE)) >&2; exit 1; }
+	@test -z '$(strip $(filter $(CORE_KEY),$(CORE_EXCLUDE)) $(filter-out $(CORE_TOOLCHAIN_CONFIG),$(CORE_REQUESTED_CONFIG)))' || \
+	  { echo '$(CORE_KEY) has no libretro recipe for $(PORT)' >&2; exit 1; }
+	@test -z '$(CORE_REQUIRED_METHOD)' || test -n '$(strip $(CORE_REQUESTED_CONFIG))' || test '$(CORE_METHOD)' = '$(CORE_REQUIRED_METHOD)' || \
+	  { echo '$(CORE_KEY) needs a $(PORT) build recipe' >&2; exit 1; }
+ifeq ($(CORE_NATIVE_STATIC),1)
+	@test '$(CORE_METHOD)' = make || { echo 'STATIC=1 requires a Make-based core recipe with static build support' >&2; exit 1; }
+endif
+
+upload-path: validate-core
+	@$(if $(filter cores/$(PORT),$(CORE_OUT)),printf '%s\n' $(foreach ext,$(CORE_EXTENSIONS),'$(CORE_OUT)/*.$(ext)'),printf '%s\n' '$(patsubst %/cores,%,$(CORE_OUT))/')
+
+# Target-specific post-build rules run while the current build directory is still available.
+$(LIBRETRO_TARGETS): validate-core
+ifneq ($(CORE_BUILD_LOCAL),1)
+	+@$(MAKE) --no-print-directory -f Makefile.libretro PORT="$(PORT)" prepare-image
+endif
+	@set -euo pipefail; cd "$(ROOT)"; \
+	mkdir -p "cores/build/$(PORT)" "$(CORE_OUT)"; \
+	work=$$(mktemp -d "cores/build/$(PORT)/$(CORE_KEY).XXXXXX"); \
+	trap 'rm -rf "$$work"' EXIT; \
+	git clone --depth 1 $(if $(CORE_BRANCH),--branch $(call quote,$(CORE_BRANCH))) $(call quote,$(CORE_REPO)) "$$work"; \
+	$(if $(CORE_PATCH),git -C "$$work" apply "$(CORE_PATCH)";) \
+	$(CORE_RUN); \
+	check_archive() { \
+	  if [[ "$(CORE_NATIVE_STATIC)" = 1 && "$$(head -c 8 "$$1")" != '!<arch>' ]]; then \
+	    printf 'Expected a static archive from %s, got %s\n' '$(CORE_KEY)' "$$1" >&2; exit 1; \
+	  fi; \
+	}; \
+	if [[ -n "$(CORE_PACKAGE_FILE)" ]]; then \
+	  source=; package=; \
+	  while IFS= read -r -d '' file; do \
+	    candidate=$${file%/cores/*}; \
+	    [[ -s "$$file" && -f "$$candidate/$(CORE_PACKAGE_FILE)" ]] || continue; \
+	    if [[ -n "$$source" ]]; then \
+	      printf 'Multiple Libretro libraries for %s: %s and %s\n' '$(CORE_KEY)' "$$source" "$$file" >&2; exit 1; \
+	    fi; \
+	    source="$$file"; package="$$candidate"; \
+	  done < <(find "$$work" -type f -path '*/cores/*' ! -iname '*.dll.a' \( $(CORE_PACKAGE_FIND_PATTERNS) \) -print0); \
+	  test -n "$$source" || { printf 'No packaged Libretro library for %s with extensions: %s\n' '$(CORE_KEY)' '$(CORE_EXTENSIONS)' >&2; exit 1; }; \
+	  check_archive "$$source"; \
+	  destination='$(patsubst %/cores,%,$(CORE_OUT))'; \
+	  result="$$destination/$${source#"$$package/"}"; \
+	  rm -rf "$$destination"; mv "$$package" "$$destination"; \
+	  source="$$result"; \
+	else \
+	  result=; bitcode=; archive_source=; bitcode_source=; \
+	  while IFS= read -r -d '' file; do \
+	    base=$$(basename "$$file"); \
+	    check_archive "$$file"; \
+	    if [[ "$$base" = *.bc && "$$(head -c 7 "$$file")" = '!<arch>' ]]; then base=$${base%.bc}.a; fi; \
+	    dest="$(CORE_OUT)/$$base"; \
+	    temp=$$(mktemp "$$dest.XXXXXX"); cp "$$file" "$$temp" && mv -f "$$temp" "$$dest"; \
+	    case "$$dest" in \
+	      *.bc) bitcode="$$dest"; bitcode_source="$$file";; \
+	      *) result="$$dest"; archive_source="$$file";; \
+	    esac; \
+	    printf 'built: %s\n' "$$dest"; \
+	  done < <(find "$$work" -type f ! -iname '*.dll.a' \( $(CORE_FIND_PATTERNS) \) -print0); \
+	  result=$${result:-$$bitcode}; \
+	  source=$${archive_source:-$$bitcode_source}; \
+	fi; \
+	test -n "$$result" || { echo 'No Libretro library was built' >&2; exit 1; }; \
+	$(or $(CORE_POST_BUILD_$@),:); \
+	if [[ -n "$$CORE_RESULT_FILE" ]]; then printf '%s/%s\n' "$(ROOT)" "$$result" > "$$CORE_RESULT_FILE"; fi

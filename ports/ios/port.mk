@@ -1,7 +1,6 @@
 PORT_LOCAL_DOCKER_PLATFORM := linux/amd64
 CI_ROWS := ios-arm64|ubuntu-24.04||180|linux/amd64 ios-simulator-arm64|ubuntu-24.04|simulator|180|linux/amd64
 
-PORT_ALLOWED_CORES := DUMMY FCEUMM
 PORT_PUSH_CORES := fceumm
 
 PORT_MAKE_PLATFORM := ios-arm64

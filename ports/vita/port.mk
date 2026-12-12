@@ -1,9 +1,5 @@
 CI_ARTIFACT := vita-arm
 
-PORT_ALLOWED_CORES :=
-PORT_EXCLUDED_CORES := HAMOOPI
-PORT_CORE_RECIPES := zeebx
-
 PORT_MAKE_PLATFORM := vita
 
 CORE_CARGO_TARGET := armv7-sony-vita-newlibeabihf

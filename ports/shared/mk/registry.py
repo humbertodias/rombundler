@@ -19,7 +19,7 @@ def read_ports():
     ports = {}
     artifacts = set()
     for line in metadata.splitlines():
-        port, rows, allowed, exclude, push, core_platform, method, recipes, shared_ext = line.split("\t")
+        port, rows, exclude, push, core_platform, method, shared_ext, toolchain_config = line.split("\t")
         has_core_build = bool(core_platform)
         bundle_core = has_core_build and not shared_ext
         entries = []
@@ -33,9 +33,9 @@ def read_ports():
                                 docker_platforms=docker_platform, fetch_core=bundle_core))
         if not entries:
             raise ValueError(f"No CI targets defined for {port}")
-        ports[port] = dict(entries=entries, allowed=allowed.split(), exclude=exclude.split(),
-                           push=push.split(), has_core_build=has_core_build, bundle_core=bundle_core, method=method,
-                           recipes=recipes.split())
+        ports[port] = dict(entries=entries, exclude=exclude.split(), push=push.split(),
+                           has_core_build=has_core_build, bundle_core=bundle_core, method=method,
+                           toolchain_config=set(toolchain_config.split()))
     return ports
 
 
@@ -44,13 +44,15 @@ def core_key(value):
 
 
 def catalog():
-    methods = {}
+    cores = {}
     for line in Path("cores.env").read_text().splitlines():
         if "=" in line and not line.lstrip().startswith("#"):
             key, record = line.split("=", 1)
-            command = record.partition(",")[2].partition(",")[2].split()
-            methods[key] = command[0] if command else "make"
-    return methods
+            command = record.partition(",")[2].partition(",")[2]
+            words = command.split()
+            toolchain_config = {marker for marker in ("@cmake_config@", "@cargo_config@") if marker in command}
+            cores[key] = (words[0] if words else "make", toolchain_config)
+    return cores
 
 
 def select_core(value, keys):
@@ -62,37 +64,35 @@ def select_core(value, keys):
     raise ValueError(f"Unknown core {value!r} (see cores.env)")
 
 
-def supports(port, core, methods):
+def supports(port, core, cores):
     if core == "dummy":
         return True
     if not port["has_core_build"] or core in port["exclude"]:
         return False
-    if port["allowed"] and core not in port["allowed"]:
-        return False
-    if core.lower() in port["recipes"]:
-        return True
-    method = methods[core]
-    return method != "port-recipe" and (not port["method"] or port["method"] == method)
+    method, toolchain_config = cores[core]
+    if toolchain_config:
+        return toolchain_config <= port["toolchain_config"]
+    return not port["method"] or port["method"] == method
 
 
-def select_pairs(ports, requested, methods, push=False, standalone=False):
+def select_pairs(ports, requested, cores, push=False, standalone=False):
     explicit = requested != "all" and not push
-    default_cores = [select_core(requested, methods)] if explicit else methods
+    default_cores = [select_core(requested, cores)] if explicit else cores
     for name, port in ports.items():
         if standalone and not port["has_core_build"]:
             continue
         if push:
-            cores = [select_core(core, methods) for core in
-                     (port["push"] or ["GENESIS_PLUS_GX", "SNES9X2010"])]
+            candidates = [select_core(core, cores) for core in
+                          (port["push"] or ["GENESIS_PLUS_GX", "SNES9X2010"])]
         elif requested == "all" and len(ports) == 1 and not port["bundle_core"] and not standalone:
-            cores = ["dummy"]
+            candidates = ["dummy"]
         else:
-            cores = default_cores
+            candidates = default_cores
 
-        for core in cores:
+        for core in candidates:
             if standalone and core == "dummy":
                 continue
-            if (standalone or core == "dummy" or port["bundle_core"]) and supports(port, core, methods):
+            if (standalone or core == "dummy" or port["bundle_core"]) and supports(port, core, cores):
                 yield name, core
             elif explicit and len(ports) == 1:
                 if not standalone and port["has_core_build"] and not port["bundle_core"]:
@@ -121,10 +121,10 @@ def plan(action):
         print(compact({"include": [row for p in selected.values() for row in p["entries"]]}))
         return
 
-    methods = catalog()
+    cores = catalog()
     if action == "ci-plan":
-        core = select_core(os.environ.get("CORE"), methods)
-        rows = frontend_rows(select_pairs(selected, core, methods), selected)
+        core = select_core(os.environ.get("CORE"), cores)
+        rows = frontend_rows(select_pairs(selected, core, cores), selected)
         if not rows:
             raise ValueError(f"No compatible platform for {core}")
         print("matrix=" + compact({"include": rows}))
@@ -133,7 +133,7 @@ def plan(action):
     event = os.environ.get("EVENT_NAME")
     requested = os.environ.get("CORE_INPUT") or "dummy"
     if action == "cd-plan":
-        pairs = list(select_pairs(selected, "dummy" if event == "release" else requested, methods))
+        pairs = list(select_pairs(selected, "dummy" if event == "release" else requested, cores))
         # Keep the outer CD matrix at one job per core, with the port matrix passed to CI.
         by_core = {}
         for name, core in pairs:
@@ -142,7 +142,7 @@ def plan(action):
                   for core, core_pairs in by_core.items()]
         if event == "release" and "wasm" in selected:
             wasm_cores = [core for core in ("GENESIS_PLUS_GX", "SNES9X2010", "ZEEBX")
-                          if core in methods and supports(ports["wasm"], core, methods)]
+                          if core in cores and supports(ports["wasm"], core, cores)]
         else:
             wasm_cores = [core for name, core in pairs if name == "wasm" and core != "dummy"]
         print("builds=" + compact(builds))
@@ -154,7 +154,7 @@ def plan(action):
         if platform != "all" and not ports[platform]["has_core_build"]:
             raise ValueError(f"No libretro build for {platform}")
         by_port = {}
-        for name, core in select_pairs(selected, requested, methods, push=event == "push", standalone=True):
+        for name, core in select_pairs(selected, requested, cores, push=event == "push", standalone=True):
             by_port.setdefault(name, []).append(core)
         builds = [core_build(name, cores, selected) for name, cores in by_port.items()]
         print("builds=" + compact(builds))
