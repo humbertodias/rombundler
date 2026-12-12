@@ -34,6 +34,135 @@ on:
           - ps4
           - ps5
           - wasm
+      static:
+        description: "Core linkage (auto = platform default, 0 = shared, 1 = static)"
+        type: choice
+        required: true
+        default: auto
+        options:
+          - auto
+          - '0'
+          - '1'
+      core:
+        description: "Libretro core (dummy = color bars; all = every name in cores.env)"
+        type: choice
+        required: true
+        default: dummy
+        options:
+          - dummy
+          - all
+          - '2048'
+          - 3dengine
+          - '81'
+          - a5200
+          - anarch
+          - ardens
+          - arduous
+          - armajet
+          - atari2600
+          - atari7800
+          - atari800
+          - beetle_bsnes
+          - beetle_cygne
+          - beetle_gba
+          - beetle_lynx
+          - beetle_neopop
+          - beetle_pce
+          - beetle_pce_fast
+          - beetle_pcfx
+          - beetle_psx
+          - beetle_psx_hw
+          - beetle_saturn
+          - beetle_supergrafx
+          - beetle_vb
+          - bk
+          - blastem
+          - bluemsx
+          - boom3
+          - bsnes2014
+          - bsnes_hd_beta
+          - cannonball
+          - cap32
+          - chailove
+          - clownmdemu
+          - clv
+          - craft
+          - dosbox
+          - dosbox_pure
+          - dosbox_svn
+          - duckstation
+          - easyrpg
+          - fceumm
+          - flycast
+          - freeintv
+          - fusion
+          - gambatte
+          - genesis
+          - genesis_plus_gx
+          - gpsp
+          - gw
+          - hamoopi
+          - hatari
+          - jaguar
+          - lr_dosbox
+          - lua
+          - mame
+          - mame2000
+          - mame2003
+          - mame2003_plus
+          - mame2010
+          - mame2015
+          - mame2016
+          - melonds
+          - mess
+          - metal_slg
+          - mgba
+          - moonlight
+          - mupen64plus
+          - neocdex
+          - nestopia
+          - np2kai
+          - nxengine
+          - o2em
+          - openlara
+          - opera
+          - parallel_n64
+          - pcsx2
+          - pcsx_rearmed
+          - picodrive
+          - play
+          - pocketcdg
+          - pokemini
+          - ppsspp
+          - prboom
+          - prosystem
+          - puae
+          - px68k
+          - quasi88
+          - quicknes
+          - reminiscence
+          - remotejoy
+          - sameboy
+          - scummvm
+          - snes9x
+          - snes9x2002
+          - snes9x2005
+          - snes9x2005_plus
+          - snes9x2010
+          - stella
+          - superfamicast
+          - supermodel
+          - tgbdual
+          - theodore
+          - vice
+          - virtualjaguar
+          - vitaquake2
+          - vitaquake3
+          - wasm4
+          - wolf3d
+          - x1
+          - x68000
+          - zeebx
   workflow_call:
     inputs:
       publish_release:
@@ -61,15 +190,15 @@ concurrency:
 
 jobs:
   plan:
-    name: Select build platform
+    name: Plan frontend builds
     runs-on: ubuntu-24.04
     outputs:
-      matrix: ${{ steps.select.outputs.matrix }}
+      builds: ${{ steps.select.outputs.builds }}
     steps:
       - uses: actions/checkout@v7
-        if: inputs.build_matrix == ''
+        if: ${{ !inputs.build_matrix }}
       - name: Check workflow dropdowns
-        if: inputs.build_matrix == ''
+        if: ${{ !inputs.build_matrix }}
         run: |
           python3 -m venv "$RUNNER_TEMP/dropdown-check"
           "$RUNNER_TEMP/dropdown-check/bin/python" -m pip install PyYAML==6.0.3
@@ -78,104 +207,26 @@ jobs:
         env:
           PLATFORM: ${{ inputs.platform || 'all' }}
           CORE: ${{ inputs.core || 'dummy' }}
+          STATIC: ${{ inputs.static || 'auto' }}
+          CI_GROUPED: "1"
           BUILD_MATRIX: ${{ inputs.build_matrix }}
         run: |
           if [[ -n "$BUILD_MATRIX" ]]; then
-            printf 'matrix=%s\n' "$BUILD_MATRIX" >> "$GITHUB_OUTPUT"
+            builds="$(jq -cn --arg core "$CORE" --arg matrix "$BUILD_MATRIX" '[{core: $core, matrix: $matrix}]')"
+            printf 'builds=%s\n' "$builds" >> "$GITHUB_OUTPUT"
           else
             make --no-print-directory -s ci-plan >> "$GITHUB_OUTPUT"
           fi
 
   build:
+    name: Build ${{ matrix.core }}
     needs: plan
-    name: ${{ matrix.artifact }}
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: ${{ matrix.timeout }}
     strategy:
       fail-fast: false
-      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
-
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-          fetch-tags: true
-
-      - name: Load versions
-        run: grep -vE '^\s*(#|$)' versions.env >> "$GITHUB_ENV"
-
-      - name: Version from tag
-        if: ${{ github.event_name == 'release' || inputs.publish_release }}
-        run: echo "VERSION=$(echo '${{ github.event.release.tag_name }}' | sed 's/^v//')" >> "$GITHUB_ENV"
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
-
-      - name: Build toolchain image
-        uses: docker/build-push-action@v7
-        with:
-          context: ports
-          file: ports/${{ matrix.platform }}/Dockerfile
-          tags: rombundler-${{ matrix.platform }}
-          load: true
-          provenance: false
-          platforms: ${{ matrix.docker_platforms }}
-          build-args: |
-            MACOSX_SDK=${{ env.MACOSX_SDK }}
-            MACOSX_SDK_SHA256=${{ env.MACOSX_SDK_SHA256 }}
-            OSX_VERSION_MIN=${{ env.OSXCROSS_OSX_VERSION_MIN }}
-          cache-from: type=gha,scope=rombundler-${{ matrix.platform }}
-          cache-to: type=gha,mode=max,scope=rombundler-${{ matrix.platform }}
-
-      - name: Build
-        id: build
-        env:
-          SKIP_DOCKER_BUILD: "1"
-          CORE_KEY: ${{ matrix.core }}
-          PORT: ${{ matrix.platform }}
-          VARIANT: ${{ matrix.extra }}
-          STATIC: ${{ inputs.static || 'auto' }}
-        run: |
-          set -euo pipefail
-          printf 'CORE_SLUG=%s\n' "$CORE_KEY" >> "$GITHUB_ENV"
-          make -C "ports/$PORT" VARIANT="$VARIANT" CORE="$CORE_KEY" STATIC="$STATIC"
-          artifact_path="$(make --no-print-directory -s -C "ports/$PORT" artifact-path VARIANT="$VARIANT")"
-          printf 'artifact_path=%s\n' "$artifact_path" >> "$GITHUB_OUTPUT"
-
-      - name: Prepare distribution ZIP
-        if: inputs.publish_release
-        run: |
-          set -euo pipefail
-          shopt -s nullglob
-          found=0
-          for dir in dist/ROMBundler-*; do
-            [ -d "${dir}" ] || continue
-            found=1
-            [ -f "${dir}.zip" ] && continue
-            python3 - "${dir}" << 'PY'
-          import pathlib, sys, zipfile
-          src = pathlib.Path(sys.argv[1])
-          dest = pathlib.Path(str(src) + ".zip")
-          with zipfile.ZipFile(dest, "w", zipfile.ZIP_DEFLATED) as archive:
-              for path in src.rglob("*"):
-                  if path.is_file():
-                      archive.write(path, path.relative_to(src))
-          PY
-          done
-          test "${found}" -eq 1
-
-      - name: Upload
-        uses: actions/upload-artifact@v7
-        with:
-          name: ROMBundler-${{ matrix.artifact }}-${{ env.CORE_SLUG }}${{ inputs.static == '1' && matrix.core != 'dummy' && '-static' || '' }}
-          path: ${{ steps.build.outputs.artifact_path }}
-          if-no-files-found: error
-          retention-days: 14
-
-      - name: Upload Release Asset
-        if: ${{ inputs.publish_release }}
-        uses: alexellis/upload-assets@0.5.0
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        with:
-          asset_paths: '["./dist/ROMBundler-*.zip"]'
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.builds) }}
+    uses: ./.github/workflows/build-frontend.yml
+    with:
+      matrix: ${{ matrix.matrix }}
+      publish_release: ${{ inputs.publish_release || false }}
+      static: ${{ inputs.static || 'auto' }}

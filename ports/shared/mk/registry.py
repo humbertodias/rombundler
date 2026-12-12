@@ -109,6 +109,20 @@ def frontend_rows(pairs, ports):
     return [dict(row, core=core) for name, core in pairs for row in ports[name]["entries"]]
 
 
+def frontend_builds(pairs, ports):
+    # Each core gets its own port matrix so all cores fit under the Actions matrix limit.
+    by_core = {}
+    for name, core in pairs:
+        by_core.setdefault(core, []).append((name, core))
+    builds = []
+    for core, core_pairs in by_core.items():
+        rows = frontend_rows(core_pairs, ports)
+        for row in rows:
+            row.pop("fetch_core")
+        builds.append(dict(core=core.lower(), matrix=compact({"include": rows})))
+    return builds
+
+
 def core_build(port, cores, ports):
     row = ports[port]["entries"][0]
     return dict(port=port, runner=row["runner"], docker_platforms=row["docker_platforms"],
@@ -127,14 +141,6 @@ def plan(action):
         return
 
     cores = catalog()
-    if action == "ci-plan":
-        core = select_core(os.environ.get("CORE"), cores)
-        rows = frontend_rows(select_pairs(selected, core, cores), selected)
-        if not rows:
-            raise ValueError(f"No compatible platform for {core}")
-        print("matrix=" + compact({"include": rows}))
-        return
-
     event = os.environ.get("EVENT_NAME")
     requested = os.environ.get("CORE_INPUT") or "dummy"
     linkage = "auto" if action == "cd-plan" and event == "release" else os.environ.get("STATIC") or "auto"
@@ -146,17 +152,23 @@ def plan(action):
         if not selected:
             raise ValueError(f"STATIC=0 requires a platform that builds shared cores. Got {platform}.")
 
+    if action == "ci-plan":
+        requested = os.environ.get("CORE") or "dummy"
+        pairs = list(select_pairs(selected, requested, cores, linkage=linkage))
+        if not pairs:
+            raise ValueError(f"No compatible platform for {requested} with STATIC={linkage}.")
+        if os.environ.get("CI_GROUPED") == "1":
+            print("builds=" + compact(frontend_builds(pairs, selected)))
+        else:
+            print("matrix=" + compact({"include": frontend_rows(pairs, selected)}))
+        return
+
     if action == "cd-plan":
         pairs = list(select_pairs(selected, "dummy" if event == "release" else requested, cores,
                                   linkage=linkage))
         if not pairs:
             raise ValueError(f"No compatible platform for {requested} with STATIC={linkage}.")
-        # Keep the outer CD matrix at one job per core, with the port matrix passed to CI.
-        by_core = {}
-        for name, core in pairs:
-            by_core.setdefault(core, []).append((name, core))
-        builds = [dict(core=core.lower(), matrix=compact({"include": frontend_rows(core_pairs, selected)}))
-                  for core, core_pairs in by_core.items()]
+        builds = frontend_builds(pairs, selected)
         if event == "release" and "wasm" in selected:
             wasm_cores = [core for core in ("GENESIS_PLUS_GX", "SNES9X2010", "ZEEBX")
                           if core in cores and supports(ports["wasm"], core, cores)]

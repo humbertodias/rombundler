@@ -1,0 +1,126 @@
+name: Build frontend
+
+on:
+  workflow_call:
+    inputs:
+      matrix:
+        required: true
+        type: string
+      publish_release:
+        type: boolean
+        default: false
+      static:
+        type: string
+        default: auto
+      prefix_artifact:
+        type: boolean
+        default: false
+
+jobs:
+  build:
+    name: ${{ matrix.artifact }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: ${{ matrix.timeout }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(inputs.matrix) }}
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Load versions
+        run: grep -vE '^\s*(#|$)' versions.env >> "$GITHUB_ENV"
+
+      - name: Version from tag
+        if: ${{ github.event_name == 'release' || inputs.publish_release }}
+        run: echo "VERSION=$(echo '${{ github.event.release.tag_name }}' | sed 's/^v//')" >> "$GITHUB_ENV"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Build toolchain image
+        uses: docker/build-push-action@v7
+        with:
+          context: ports
+          file: ports/${{ matrix.platform }}/Dockerfile
+          tags: rombundler-${{ matrix.platform }}
+          load: true
+          provenance: false
+          platforms: ${{ matrix.docker_platforms }}
+          build-args: |
+            MACOSX_SDK=${{ env.MACOSX_SDK }}
+            MACOSX_SDK_SHA256=${{ env.MACOSX_SDK_SHA256 }}
+            OSX_VERSION_MIN=${{ env.OSXCROSS_OSX_VERSION_MIN }}
+          cache-from: type=gha,scope=rombundler-${{ matrix.platform }}
+          cache-to: type=gha,mode=max,scope=rombundler-${{ matrix.platform }}
+
+      - name: Build
+        id: build
+        env:
+          SKIP_DOCKER_BUILD: "1"
+          CORE_KEY: ${{ matrix.core }}
+          PORT: ${{ matrix.platform }}
+          VARIANT: ${{ matrix.extra }}
+          STATIC: ${{ inputs.static || 'auto' }}
+          PREFIX_ARTIFACT: ${{ inputs.prefix_artifact }}
+        run: |
+          set -euo pipefail
+          printf 'CORE_SLUG=%s\n' "$CORE_KEY" >> "$GITHUB_ENV"
+          make -C "ports/$PORT" VARIANT="$VARIANT" CORE="$CORE_KEY" STATIC="$STATIC"
+          prefix=
+          if [[ "$PREFIX_ARTIFACT" == true ]]; then
+            linkage_mode="$STATIC"
+            if [[ "$CORE_KEY" == dummy ]]; then linkage_mode=auto; fi
+            prefix="$(make --no-print-directory -s -C "ports/$PORT" core-linkage STATIC="$linkage_mode")-"
+          fi
+          printf 'prefix=%s\n' "$prefix" >> "$GITHUB_OUTPUT"
+          artifact_path="$(make --no-print-directory -s -C "ports/$PORT" artifact-path VARIANT="$VARIANT")"
+          printf 'artifact_path=%s\n' "$artifact_path" >> "$GITHUB_OUTPUT"
+
+      - name: Prepare distribution ZIP
+        if: inputs.publish_release
+        env:
+          ARTIFACT_PREFIX: ${{ steps.build.outputs.prefix }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          mkdir -p dist/release
+          found=0
+          for dir in dist/ROMBundler-*; do
+            [ -d "${dir}" ] || continue
+            found=1
+            archive="dist/release/${ARTIFACT_PREFIX}${dir##*/}.zip"
+            if [[ -f "${dir}.zip" ]]; then
+              cp "${dir}.zip" "$archive"
+              continue
+            fi
+            python3 - "$dir" "$archive" << 'PY'
+          import pathlib, sys, zipfile
+          src = pathlib.Path(sys.argv[1])
+          dest = pathlib.Path(sys.argv[2])
+          with zipfile.ZipFile(dest, "w", zipfile.ZIP_DEFLATED) as archive:
+              for path in src.rglob("*"):
+                  if path.is_file():
+                      archive.write(path, path.relative_to(src))
+          PY
+          done
+          test "${found}" -eq 1
+
+      - name: Upload
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.build.outputs.prefix }}ROMBundler-${{ matrix.artifact }}-${{ env.CORE_SLUG }}${{ !inputs.prefix_artifact && inputs.static == '1' && matrix.core != 'dummy' && '-static' || '' }}
+          path: ${{ steps.build.outputs.artifact_path }}
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Release Asset
+        if: ${{ inputs.publish_release }}
+        uses: alexellis/upload-assets@0.5.0
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        with:
+          asset_paths: '["./dist/release/*.zip"]'

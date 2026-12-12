@@ -40,7 +40,7 @@ def main():
     cores = {"all", "dummy", *(key.lower() for key in catalog())}
     linkage = {"auto", "0", "1"}
     expected = {
-        "ci": {"platform": platforms},
+        "ci": {"platform": platforms, "core": cores, "static": linkage},
         "cd": {"platform": platforms, "core": cores, "static": linkage},
         "cores": {"platform": core_platforms, "core": cores, "static": linkage},
     }

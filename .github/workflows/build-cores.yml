@@ -72,17 +72,19 @@ jobs:
         run: |
           set -euo pipefail
           archive="$(make -f Makefile.libretro --no-print-directory -s upload-path PORT="$PORT" CORE="$CORE" STATIC="$STATIC")"
+          linkage="$(make -f Makefile.libretro --no-print-directory -s core-linkage PORT="$PORT" STATIC="$STATIC")"
           {
             echo 'path<<EOF'
             printf '%s\n' "$archive"
             echo EOF
+            printf 'linkage=%s\n' "$linkage"
           } >> "$GITHUB_OUTPUT"
 
       - name: Upload core
         if: inputs.upload_archive
         uses: actions/upload-artifact@v7
         with:
-          name: core-${{ inputs.port }}-${{ matrix.core }}
+          name: ${{ steps.archive.outputs.linkage }}-core-${{ inputs.port }}-${{ matrix.core }}
           path: ${{ steps.archive.outputs.path }}
           if-no-files-found: error
           retention-days: 14
@@ -91,10 +93,18 @@ jobs:
         if: inputs.port == 'wasm'
         uses: actions/upload-artifact@v7
         with:
-          name: wasm-${{ matrix.core }}
+          name: dynamic-wasm-${{ matrix.core }}
           path: dist/*.wasm
           if-no-files-found: error
           retention-days: 14
+
+      - name: Prepare WASM release assets
+        if: inputs.port == 'wasm' && inputs.publish_release
+        run: |
+          mkdir -p dist/release
+          for module in dist/*.wasm; do
+            cp "$module" "dist/release/dynamic-${module##*/}"
+          done
 
       - name: Upload WASM Release Asset
         if: inputs.port == 'wasm' && inputs.publish_release
@@ -102,4 +112,4 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         with:
-          asset_paths: '["./dist/*.wasm"]'
+          asset_paths: '["./dist/release/dynamic-*.wasm"]'

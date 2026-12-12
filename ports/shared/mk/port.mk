@@ -30,7 +30,10 @@ ifeq ($(PORT),ps5)
 CORE_REQUIRED_METHOD := make
 endif
 
-.PHONY: image prepare-image metadata
+.PHONY: image prepare-image metadata core-linkage
+core-linkage:
+	@printf '%s\n' '$(if $(filter 1,$(STATIC)),static,$(if $(PORT_CORE_SHARED_EXT),dynamic,static))'
+
 ifeq ($(NATIVE),1)
 image prepare-image:
 	@printf '%s\n' 'This target requires Docker. Use NATIVE=1 with a frontend build.' >&2; exit 1

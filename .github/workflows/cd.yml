@@ -191,15 +191,14 @@ jobs:
       fail-fast: false
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.builds) }}
-    uses: ./.github/workflows/ci.yml
+    uses: ./.github/workflows/build-frontend.yml
     permissions:
       contents: write
     with:
       publish_release: ${{ github.event_name == 'release' }}
-      core: ${{ matrix.core }}
+      matrix: ${{ matrix.matrix }}
       static: ${{ inputs.static || 'auto' }}
-      platform: ${{ inputs.platform || 'all' }}
-      build_matrix: ${{ matrix.matrix }}
+      prefix_artifact: true
     secrets: inherit
 
   wasm-cores:
