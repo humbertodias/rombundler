@@ -1,8 +1,8 @@
 name: Cores
 
-# Build static libretro archives inside each port image.
+# Build Libretro libraries inside each port image.
 # The wasm job also links that archive into a droppable side-module .wasm.
-# workflow_dispatch: pick dummy (skip), all, or a name from cores.env.
+# workflow_dispatch: pick dummy (skip), all compatible cores, or a core from cores.env.
 
 on:
   workflow_dispatch:
@@ -14,18 +14,37 @@ on:
         default: all
         options:
           - all
+          - android
           - dreamcast
-          - switch
-          - wii
-          - vita
-          - psp
-          - ps4
-          - ps2
-          - ps5
+          - ios
+          - linux
+          - macos
           - pandora
+          - ps2
+          - ps3
+          - ps4
+          - ps5
+          - psp
+          - switch
+          - tvos
+          - vita
           - wasm
+          - wii
+          - windows
+          - xbox
+          - xbox360
+          - zeebo
+      static:
+        description: "Libretro linkage (auto = platform default, 0 = shared, 1 = static)"
+        type: choice
+        required: true
+        default: auto
+        options:
+          - auto
+          - '0'
+          - '1'
       core:
-        description: "Libretro core (dummy = skip; all = every name in cores.env)"
+        description: "Libretro core (dummy = skip; all = all compatible cores)"
         type: choice
         required: true
         default: dummy
@@ -148,17 +167,19 @@ on:
     branches: [master, main]
     paths:
       - Makefile
+      - Makefile.libretro
       - 'ports/shared/mk/**'
       - cores.env
       - 'ports/*/Makefile'
-      - 'ports/*/Makefile.libretro'
       - 'ports/*/port.mk'
       - 'ports/*/Dockerfile'
+      - 'ports/xbox/src/include/**'
+      - 'ports/*/src/libretro_compat.h'
       - .github/workflows/cores.yml
       - .github/workflows/build-cores.yml
 
 concurrency:
-  group: cores-${{ github.workflow }}-${{ github.ref }}-${{ inputs.platform || 'all' }}-${{ inputs.core || 'dummy' }}
+  group: cores-${{ github.workflow }}-${{ github.ref }}-${{ inputs.platform || 'all' }}-${{ inputs.core || 'dummy' }}-${{ inputs.static || 'auto' }}
   cancel-in-progress: true
 
 jobs:
@@ -168,13 +189,14 @@ jobs:
     outputs:
       builds: ${{ steps.supported.outputs.builds }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Resolve core matrix
         id: supported
         env:
           EVENT_NAME: ${{ github.event_name }}
           CORE_INPUT: ${{ inputs.core || 'dummy' }}
           PLATFORM: ${{ inputs.platform || 'all' }}
+          STATIC: ${{ inputs.static || 'auto' }}
         run: make --no-print-directory -s cores-plan >> "$GITHUB_OUTPUT"
 
   build:
@@ -191,3 +213,4 @@ jobs:
       runner: ${{ matrix.runner }}
       docker_platforms: ${{ matrix.docker_platforms }}
       cores: ${{ matrix.cores }}
+      static: ${{ inputs.static || 'auto' }}

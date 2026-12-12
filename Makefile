@@ -6,14 +6,14 @@ PORT_DIRS := $(sort $(patsubst ports/%/cmake/platform.cmake,%,$(wildcard ports/*
 PORTS := $(foreach id,$(PORT_DIRS),$(if $(wildcard ports/$(id)/Makefile),$(id)))
 BUILD_PORT = $(if $(filter $@,$(PORTS)),$@,$(PORT))
 PORT_DIR = ports/$(BUILD_PORT)
-CORE_DIR = ports/$(PORT)
-export PLATFORM CORE CORE_INPUT EVENT_NAME
+export PLATFORM CORE CORE_INPUT EVENT_NAME STATIC
 export REGISTRY_MAKE := $(MAKE)
 
 .PHONY: help build clean image shell sdk loader side-module libretro upload-path metadata port-matrix ci-plan cd-plan cores-plan check-dropdowns $(PORTS)
 help:
 	@printf '%s\n' 'make <port> [CORE=<name>|CORE_LIB=<file>] [ROM=<file>] [VARIANT=<variant>]' \
-	  'make build PORT=<port> NATIVE=1' 'make libretro PORT=<port> CORE=<name>' 'make clean' 'Ports: $(PORTS)'
+	  'make build PORT=<port> NATIVE=1' 'make -f Makefile.libretro PORT=<port> CORE=<name> [STATIC=auto|0|1]' \
+	  'make -f Makefile.libretro CORE=<name> [STATIC=0|1]' 'make clean' 'Ports: $(PORTS)'
 
 clean:
 	@$(RM) -r -- ./build ./dist
@@ -23,8 +23,7 @@ build image shell sdk loader side-module $(PORTS):
 	+@$(MAKE) --no-print-directory -C "$(PORT_DIR)" $(if $(filter $@,$(PORTS)),build,$@) INPUT_DIR="$(CURDIR)"
 
 libretro upload-path:
-	@test -f "$(CORE_DIR)/Makefile.libretro" || { echo 'No libretro makefile for $(PORT)' >&2; exit 1; }
-	+@$(MAKE) --no-print-directory -C "$(CORE_DIR)" -f Makefile.libretro $(if $(filter libretro,$@),build,$@)
+	+@$(MAKE) --no-print-directory -f Makefile.libretro PORT="$(PORT)" $(if $(filter libretro,$@),build,$@)
 
 metadata:
 	+@set -e; for p in $(PORTS); do \

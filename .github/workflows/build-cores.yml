@@ -15,6 +15,9 @@ on:
       cores:
         required: true
         type: string
+      static:
+        type: string
+        default: auto
       upload_archive:
         type: boolean
         default: true
@@ -34,13 +37,13 @@ jobs:
         core: ${{ fromJSON(inputs.cores) }}
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@v4
 
       - name: Build toolchain image
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ports
           file: ports/${{ inputs.port }}/Dockerfile
@@ -56,7 +59,8 @@ jobs:
           SKIP_DOCKER_BUILD: "1"
           PORT: ${{ inputs.port }}
           CORE: ${{ matrix.core }}
-        run: make -C "ports/$PORT" -f Makefile.libretro ci-build CORE="$CORE"
+          STATIC: ${{ inputs.static }}
+        run: make -f Makefile.libretro ci-build PORT="$PORT" CORE="$CORE" STATIC="$STATIC"
 
       - name: Locate core output
         if: inputs.upload_archive
@@ -64,37 +68,48 @@ jobs:
         env:
           PORT: ${{ inputs.port }}
           CORE: ${{ matrix.core }}
+          STATIC: ${{ inputs.static }}
         run: |
           set -euo pipefail
-          archive="$(make -C "ports/$PORT" -f Makefile.libretro --no-print-directory -s upload-path CORE="$CORE")"
+          archive="$(make -f Makefile.libretro --no-print-directory -s upload-path PORT="$PORT" CORE="$CORE" STATIC="$STATIC")"
+          linkage="$(make -f Makefile.libretro --no-print-directory -s core-linkage PORT="$PORT" STATIC="$STATIC")"
           {
             echo 'path<<EOF'
             printf '%s\n' "$archive"
             echo EOF
+            printf 'linkage=%s\n' "$linkage"
           } >> "$GITHUB_OUTPUT"
 
       - name: Upload core
         if: inputs.upload_archive
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
-          name: core-${{ inputs.port }}-${{ matrix.core }}
+          name: ${{ steps.archive.outputs.linkage }}-core-${{ inputs.port }}-${{ matrix.core }}
           path: ${{ steps.archive.outputs.path }}
           if-no-files-found: error
           retention-days: 14
 
       - name: Upload WASM side module
         if: inputs.port == 'wasm'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
-          name: wasm-${{ matrix.core }}
+          name: dynamic-wasm-${{ matrix.core }}
           path: dist/*.wasm
           if-no-files-found: error
           retention-days: 14
 
+      - name: Prepare WASM release assets
+        if: inputs.port == 'wasm' && inputs.publish_release
+        run: |
+          mkdir -p dist/release
+          for module in dist/*.wasm; do
+            cp "$module" "dist/release/dynamic-${module##*/}"
+          done
+
       - name: Upload WASM Release Asset
         if: inputs.port == 'wasm' && inputs.publish_release
-        uses: alexellis/upload-assets@0.4.1
+        uses: alexellis/upload-assets@0.5.0
         env:
           GITHUB_TOKEN: ${{ github.token }}
         with:
-          asset_paths: '["./dist/*.wasm"]'
+          asset_paths: '["./dist/release/dynamic-*.wasm"]'

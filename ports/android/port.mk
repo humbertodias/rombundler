@@ -1,0 +1,10 @@
+PORT_LOCAL_DOCKER_PLATFORM := linux/amd64
+CI_ARTIFACT := android-arm64
+
+PORT_PUSH_CORES := fceumm
+
+PORT_MAKE_PLATFORM := unix
+CORE_TARGET_SUFFIX := android_arm64
+ANDROID_CORE_BIN = "$$ANDROID_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
+CORE_MAKE_COMPILERS = CC=$(ANDROID_CORE_BIN)/aarch64-linux-android28-clang AR=$(ANDROID_CORE_BIN)/llvm-ar
+PORT_CORE_MAKE_FLAGS := STATIC_LINKING=1

@@ -1,5 +1,0 @@
-PORT_MAKE_PLATFORM := psp1
-PORT_CORE_MAKE_FLAGS := PATH="$$PSPDEV/bin:$$PATH"
-
-include port.mk
-include ../shared/mk/port.mk ../shared/mk/libretro.mk

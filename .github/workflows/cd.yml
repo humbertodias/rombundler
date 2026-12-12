@@ -32,6 +32,15 @@ on:
           - ps4
           - ps5
           - wasm
+      static:
+        description: "Core linkage (auto = platform default, 0 = shared, 1 = static)"
+        type: choice
+        required: true
+        default: auto
+        options:
+          - auto
+          - '0'
+          - '1'
       core:
         description: "Libretro core (dummy = color bars; all = every name in cores.env)"
         type: choice
@@ -154,7 +163,7 @@ on:
           - zeebx
 
 concurrency:
-  group: cd-${{ github.workflow }}-${{ github.ref }}-${{ inputs.platform || 'all' }}-${{ inputs.core || 'dummy' }}
+  group: cd-${{ github.workflow }}-${{ github.ref }}-${{ inputs.platform || 'all' }}-${{ inputs.core || 'dummy' }}-${{ inputs.static || 'auto' }}
   cancel-in-progress: true
 
 jobs:
@@ -165,13 +174,14 @@ jobs:
       builds: ${{ steps.set.outputs.builds }}
       wasm_build: ${{ steps.set.outputs.wasm_build }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: set
         name: Resolve core matrix
         env:
           EVENT_NAME: ${{ github.event_name }}
           CORE_INPUT: ${{ inputs.core || 'dummy' }}
           PLATFORM: ${{ inputs.platform || 'all' }}
+          STATIC: ${{ inputs.static || 'auto' }}
         run: make --no-print-directory -s cd-plan >> "$GITHUB_OUTPUT"
 
   build:
@@ -181,14 +191,14 @@ jobs:
       fail-fast: false
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.builds) }}
-    uses: ./.github/workflows/ci.yml
+    uses: ./.github/workflows/build-frontend.yml
     permissions:
       contents: write
     with:
       publish_release: ${{ github.event_name == 'release' }}
-      core: ${{ matrix.core }}
-      platform: ${{ inputs.platform || 'all' }}
-      build_matrix: ${{ matrix.matrix }}
+      matrix: ${{ matrix.matrix }}
+      static: ${{ inputs.static || 'auto' }}
+      prefix_artifact: true
     secrets: inherit
 
   wasm-cores:
@@ -203,5 +213,6 @@ jobs:
       runner: ${{ fromJSON(needs.plan.outputs.wasm_build).runner }}
       docker_platforms: ${{ fromJSON(needs.plan.outputs.wasm_build).docker_platforms }}
       cores: ${{ fromJSON(needs.plan.outputs.wasm_build).cores }}
+      static: ${{ inputs.static || 'auto' }}
       upload_archive: false
       publish_release: ${{ github.event_name == 'release' }}

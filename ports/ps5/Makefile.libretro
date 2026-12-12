@@ -1,8 +1,0 @@
-PORT_MAKE_PLATFORM := unix
-
-CORE_MAKE_PIC := fpic=-fPIC
-CORE_MAKE_COMPILERS := CC=prospero-clang CXX=prospero-clang++ AR=prospero-ar STATIC_LINKING=1
-CORE_TARGET_SUFFIX := ps5
-
-include port.mk
-include ../shared/mk/port.mk ../shared/mk/libretro.mk
