@@ -2,7 +2,6 @@
 
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
 
@@ -19,7 +18,7 @@ def read_ports():
     ports = {}
     artifacts = set()
     for line in metadata.splitlines():
-        port, rows, exclude, push, core_platform, method, shared_ext, toolchain_config, bundle_shared = line.split("\t")
+        port, rows, _, push, core_platform, _, shared_ext, _, bundle_shared = line.split("\t")
         has_core_build = bool(core_platform)
         bundle_core = has_core_build and (not shared_ext or bundle_shared == "1")
         entries = []
@@ -33,10 +32,9 @@ def read_ports():
                                 docker_platforms=docker_platform, fetch_core=bundle_core))
         if not entries:
             raise ValueError(f"No CI targets defined for {port}")
-        ports[port] = dict(entries=entries, exclude=exclude.split(), push=push.split(),
+        ports[port] = dict(entries=entries, push=push.split(),
                            has_core_build=has_core_build, bundle_core=bundle_core,
-                           shared_core=bool(shared_ext), method=method,
-                           toolchain_config=set(toolchain_config.split()))
+                           shared_core=bool(shared_ext))
     return ports
 
 
@@ -45,15 +43,9 @@ def core_key(value):
 
 
 def catalog():
-    cores = {}
-    for line in Path("cores.env").read_text().splitlines():
-        if "=" in line and not line.lstrip().startswith("#"):
-            key, record = line.split("=", 1)
-            command = record.partition(",")[2].partition(",")[2]
-            words = command.split()
-            toolchain_config = {marker for marker in ("@cmake_config@", "@cargo_config@") if marker in command}
-            cores[key] = (words[0] if words else "make", toolchain_config)
-    return cores
+    return subprocess.check_output(
+        ["awk", "-f", "ports/shared/mk/core-catalog.awk", "cores.env"], text=True,
+    ).splitlines()
 
 
 def select_core(value, keys):
@@ -65,15 +57,16 @@ def select_core(value, keys):
     raise ValueError(f"Unknown core {value!r} (see cores.env)")
 
 
-def supports(port, core, cores):
-    if core == "dummy":
-        return True
-    if not port["has_core_build"] or core in port["exclude"]:
-        return False
-    method, toolchain_config = cores[core]
-    if toolchain_config:
-        return toolchain_config <= port["toolchain_config"]
-    return not port["method"] or port["method"] == method
+def core_compatibility(port, candidates, linkage):
+    keys = [core for core in candidates if core != "dummy"]
+    if not keys:
+        return {}
+    output = subprocess.check_output([
+        os.environ.get("REGISTRY_MAKE", "make"), "--no-print-directory", "-s",
+        "-f", "Makefile.libretro", "core-compatibility", f"PORT={port}", f"STATIC={linkage}",
+        f"CORE_CANDIDATES={' '.join(keys)}",
+    ], text=True)
+    return dict(line.split(":", 1) for line in output.splitlines())
 
 
 def select_pairs(ports, requested, cores, push=False, standalone=False, linkage="auto"):
@@ -90,19 +83,18 @@ def select_pairs(ports, requested, cores, push=False, standalone=False, linkage=
         else:
             candidates = default_cores
 
+        can_build = port["has_core_build"] and (standalone or port["bundle_core"])
+        compatibility = core_compatibility(name, candidates, linkage) if can_build else {}
         for core in candidates:
             if standalone and core == "dummy":
                 continue
-            if (standalone or core == "dummy" or port["bundle_core"]) and supports(port, core, cores):
-                if linkage == "1" and port["shared_core"] and core != "dummy" and cores[core][0] != "make":
-                    if explicit and len(ports) == 1:
-                        raise ValueError(f"{core} has no static Libretro recipe for {name}.")
-                    continue
+            error = compatibility.get(core)
+            if core == "dummy" or error == "":
                 yield name, core
             elif explicit and len(ports) == 1:
                 if not standalone and port["has_core_build"] and not port["bundle_core"]:
                     raise ValueError(f"Use the Cores workflow for {name} and load the library at runtime.")
-                raise ValueError(f"{core} has no libretro build for {name}. Select a compatible platform.")
+                raise ValueError(error or f"{core} has no libretro build for {name}. Select a compatible platform.")
 
 
 def frontend_rows(pairs, ports):
@@ -170,8 +162,9 @@ def plan(action):
             raise ValueError(f"No compatible platform for {requested} with STATIC={linkage}.")
         builds = frontend_builds(pairs, selected)
         if event == "release" and "wasm" in selected:
-            wasm_cores = [core for core in ("GENESIS_PLUS_GX", "SNES9X2010", "ZEEBX")
-                          if core in cores and supports(ports["wasm"], core, cores)]
+            release_cores = [core for core in ("GENESIS_PLUS_GX", "SNES9X2010", "ZEEBX") if core in cores]
+            compatibility = core_compatibility("wasm", release_cores, linkage)
+            wasm_cores = [core for core in release_cores if compatibility.get(core) == ""]
         else:
             wasm_cores = [core for name, core in pairs if name == "wasm" and core != "dummy"]
         print("builds=" + compact(builds))
