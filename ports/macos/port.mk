@@ -9,6 +9,7 @@ PORT_CORE_SHARED_EXT := dylib
 PORT_MAKE_PLATFORM := osx
 MACOS_CORE_ARCH = $(if $(filter arm64 aarch64,$(VARIANT)),arm64,x86_64)
 MACOS_CORE_COMPILER = $(if $(filter arm64,$(MACOS_CORE_ARCH)),oa64,o64)
+PORT_CORE_CMAKE_ARGS = -DCMAKE_TOOLCHAIN_FILE=/src/ports/macos/cmake/osxcross-$(MACOS_CORE_ARCH).cmake
 MACOS_CORE_NAME = $(if $(filter genesis,$(CORE_SLUG)),genesis_plus_gx,$(CORE_SLUG))
 CORE_DOCKER_ENV := -e SDKROOT=/opt/osxcross/target/SDK/MacOSX.sdk
 CORE_MAKE_COMPILERS = CC=$(MACOS_CORE_COMPILER)-clang CXX=$(MACOS_CORE_COMPILER)-clang++

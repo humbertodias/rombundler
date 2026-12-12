@@ -95,7 +95,7 @@ CORE_COMMAND := $(CORE_MAKE_WRAPPER) $(CORE_COMMAND) \
   $(CORE_MAKE_COMPILERS) $(if $(findstring TARGET=,$(DEFAULT_COMMAND)),,$(if $(CORE_TARGET_SUFFIX),TARGET=$(CORE_SLUG)_libretro_$(CORE_TARGET_SUFFIX).a)) \
   $(if $(findstring -j,$(DEFAULT_COMMAND)),,-j$(CORE_JOBS)) $(PORT_CORE_MAKE_FLAGS) \
   $(if $(CORE_FORCE_STATIC),STATIC_LINKING=1 TARGET=$(CORE_SLUG)_libretro.a) \
-  $(if $(CORE_PATCH),CMAKE_ARGS=-DHAMOOPI_LIBRETRO_STATIC=ON) $(MAKE_FLAGS)
+  $(if $(CORE_PATCH),CMAKE_ARGS=$(call quote,-DHAMOOPI_LIBRETRO_STATIC=ON $(PORT_CORE_CMAKE_ARGS))) $(MAKE_FLAGS)
 else ifeq ($(CORE_METHOD),cmake)
 CORE_COMMAND := $(CORE_CMAKE_WRAPPER) $(CORE_COMMAND) \
   $(if $(or $(findstring --parallel,$(DEFAULT_COMMAND)),$(findstring -j,$(DEFAULT_COMMAND))),,-j$(CORE_JOBS))
@@ -135,8 +135,8 @@ validate-core:
 	  { echo '$(CORE_KEY) needs a $(PORT) build recipe' >&2; exit 1; }
 ifeq ($(CORE_FORCE_STATIC),1)
 	@test '$(CORE_METHOD)' = make || { echo 'STATIC=1 requires a Make-based core recipe with static build support' >&2; exit 1; }
-	@test -z '$(if $(filter macos windows,$(PORT)),$(CORE_PATCH))' || \
-	  { echo 'Static HAMOOPI requires the Linux Docker port or a native toolchain on desktop' >&2; exit 1; }
+	@test -z '$(if $(filter windows,$(PORT)),$(CORE_PATCH))' || \
+	  { echo 'Static HAMOOPI on Windows requires a native toolchain' >&2; exit 1; }
 endif
 
 upload-path: validate-core

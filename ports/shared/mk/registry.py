@@ -94,7 +94,7 @@ def select_pairs(ports, requested, cores, push=False, standalone=False, linkage=
                 continue
             if (standalone or core == "dummy" or port["bundle_core"]) and supports(port, core, cores):
                 if linkage == "1" and not port["bundle_core"]:
-                    if cores[core][0] != "make" or (core == "HAMOOPI" and name in ("macos", "windows")):
+                    if cores[core][0] != "make" or (core == "HAMOOPI" and name == "windows"):
                         if explicit and len(ports) == 1:
                             raise ValueError(f"{core} has no static Libretro recipe for {name}.")
                         continue
