@@ -165,7 +165,7 @@ jobs:
       builds: ${{ steps.set.outputs.builds }}
       wasm_build: ${{ steps.set.outputs.wasm_build }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: set
         name: Resolve core matrix
         env:

@@ -63,7 +63,7 @@ jobs:
     outputs:
       matrix: ${{ steps.select.outputs.matrix }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: inputs.build_matrix == ''
       - name: Check workflow dropdowns
         if: inputs.build_matrix == ''
@@ -93,7 +93,7 @@ jobs:
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           fetch-tags: true
@@ -106,10 +106,10 @@ jobs:
         run: echo "VERSION=$(echo '${{ github.event.release.tag_name }}' | sed 's/^v//')" >> "$GITHUB_ENV"
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@v4
 
       - name: Build toolchain image
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ports
           file: ports/${{ matrix.platform }}/Dockerfile
@@ -161,7 +161,7 @@ jobs:
           test "${found}" -eq 1
 
       - name: Upload
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ROMBundler-${{ matrix.artifact }}-${{ env.CORE_SLUG }}
           path: ${{ steps.build.outputs.artifact_path }}
@@ -170,7 +170,7 @@ jobs:
 
       - name: Upload Release Asset
         if: ${{ inputs.publish_release }}
-        uses: alexellis/upload-assets@0.4.1
+        uses: alexellis/upload-assets@0.5.0
         env:
           GITHUB_TOKEN: ${{ github.token }}
         with:
