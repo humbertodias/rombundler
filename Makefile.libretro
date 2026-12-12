@@ -33,13 +33,6 @@ else
 $(error Native Libretro builds require macOS, Linux, or an MSYS2 toolchain on Windows)
 endif
 
-ifeq ($(STATIC),1)
-CORE_NATIVE_STATIC := 1
-CORE_EXTENSIONS := a
-PORT_CORE_MAKE_FLAGS += STATIC_LINKING=1 TARGET=$(CORE_SLUG)_libretro.a
-else ifneq ($(STATIC),0)
-$(error STATIC must be 0 or 1)
-endif
 else
 PORT_CONFIG_ROOT := .
 ifeq ($(wildcard ports/$(PORT)/port.mk),)
@@ -49,15 +42,21 @@ include ports/$(PORT)/port.mk ports/shared/mk/port.mk
 ifeq ($(strip $(PORT_MAKE_PLATFORM)),)
 $(error No Libretro build configured for $(PORT))
 endif
-ifneq ($(origin STATIC),undefined)
-ifneq ($(STATIC),0)
-$(error STATIC is for local builds. Omit PORT to use the host toolchain)
+STATIC ?= auto
+VARIANT ?= $(PORT_DEFAULT_VARIANT)
 endif
+
+ifeq ($(STATIC),1)
+ifneq ($(strip $(PORT_CORE_SHARED_EXT)),)
+CORE_FORCE_STATIC := 1
+CORE_EXTENSIONS := a
+endif
+else ifeq ($(STATIC),0)
 ifeq ($(strip $(PORT_CORE_SHARED_EXT)),)
 $(error STATIC=0 requires a port that builds shared cores)
 endif
-endif
-VARIANT ?= $(PORT_DEFAULT_VARIANT)
+else ifneq ($(STATIC),auto)
+$(error STATIC must be auto, 0, or 1)
 endif
 
 CORE ?=
@@ -78,9 +77,9 @@ CATALOG_COMMAND := $(strip $(shell printf '%s\n' $(call quote,$(CORE_RECORD)) | 
 CORE_SLUG := $(shell printf '%s' $(call quote,$(CORE_KEY)) | tr '[:upper:]' '[:lower:]')
 CORE_PACKAGE_FILE_HAMOOPI := system/hamoopi/SETUP.lua
 CORE_PACKAGE_FILE := $(CORE_PACKAGE_FILE_$(CORE_KEY))
-CORE_PACKAGE_NAME := $(CORE_SLUG)$(if $(and $(CORE_NATIVE_STATIC),$(CORE_PACKAGE_FILE)),-static)
+CORE_PACKAGE_NAME := $(CORE_SLUG)$(if $(and $(CORE_FORCE_STATIC),$(CORE_PACKAGE_FILE)),-static)
 CORE_OUT := cores/$(PORT)$(if $(or $(PORT_CORE_PACKAGE_VAR),$(CORE_PACKAGE_FILE)),/$(CORE_PACKAGE_NAME)/cores)
-CORE_PATCH := $(if $(and $(CORE_NATIVE_STATIC),$(filter HAMOOPI,$(CORE_KEY))),$(ROOT)/ports/shared/mk/hamoopi-native-static.patch)
+CORE_PATCH := $(if $(and $(CORE_FORCE_STATIC),$(filter HAMOOPI,$(CORE_KEY))),$(ROOT)/ports/shared/mk/hamoopi-desktop-static.patch)
 CORE_EXTENSIONS ?= $(or $(PORT_CORE_SHARED_EXT),a bc)
 CORE_FIND_PATTERNS := $(foreach ext,$(CORE_EXTENSIONS),-name '*_libretro*.$(ext)' -o -name '$(CORE_SLUG).$(ext)' -o -name 'lib$(CORE_SLUG).$(ext)' -o) -false
 CORE_PACKAGE_FIND_PATTERNS := $(foreach ext,$(CORE_EXTENSIONS),-name '*.$(ext)' -o) -false
@@ -94,7 +93,9 @@ CORE_COMMAND := $(CORE_MAKE_WRAPPER) $(CORE_COMMAND) \
   $(if $(findstring platform=,$(DEFAULT_COMMAND)),,platform=$(PORT_MAKE_PLATFORM)) \
   $(if $(findstring fpic=,$(DEFAULT_COMMAND)),,$(CORE_MAKE_PIC)) \
   $(CORE_MAKE_COMPILERS) $(if $(findstring TARGET=,$(DEFAULT_COMMAND)),,$(if $(CORE_TARGET_SUFFIX),TARGET=$(CORE_SLUG)_libretro_$(CORE_TARGET_SUFFIX).a)) \
-  $(if $(findstring -j,$(DEFAULT_COMMAND)),,-j$(CORE_JOBS)) $(PORT_CORE_MAKE_FLAGS) $(MAKE_FLAGS)
+  $(if $(findstring -j,$(DEFAULT_COMMAND)),,-j$(CORE_JOBS)) $(PORT_CORE_MAKE_FLAGS) \
+  $(if $(CORE_FORCE_STATIC),STATIC_LINKING=1 TARGET=$(CORE_SLUG)_libretro.a) \
+  $(if $(CORE_PATCH),CMAKE_ARGS=-DHAMOOPI_LIBRETRO_STATIC=ON) $(MAKE_FLAGS)
 else ifeq ($(CORE_METHOD),cmake)
 CORE_COMMAND := $(CORE_CMAKE_WRAPPER) $(CORE_COMMAND) \
   $(if $(or $(findstring --parallel,$(DEFAULT_COMMAND)),$(findstring -j,$(DEFAULT_COMMAND))),,-j$(CORE_JOBS))
@@ -132,8 +133,10 @@ validate-core:
 	  { echo '$(CORE_KEY) has no libretro recipe for $(PORT)' >&2; exit 1; }
 	@test -z '$(CORE_REQUIRED_METHOD)' || test -n '$(strip $(CORE_REQUESTED_CONFIG))' || test '$(CORE_METHOD)' = '$(CORE_REQUIRED_METHOD)' || \
 	  { echo '$(CORE_KEY) needs a $(PORT) build recipe' >&2; exit 1; }
-ifeq ($(CORE_NATIVE_STATIC),1)
+ifeq ($(CORE_FORCE_STATIC),1)
 	@test '$(CORE_METHOD)' = make || { echo 'STATIC=1 requires a Make-based core recipe with static build support' >&2; exit 1; }
+	@test -z '$(if $(filter macos windows,$(PORT)),$(CORE_PATCH))' || \
+	  { echo 'Static HAMOOPI requires the Linux Docker port or a native toolchain on desktop' >&2; exit 1; }
 endif
 
 upload-path: validate-core
@@ -152,7 +155,7 @@ endif
 	$(if $(CORE_PATCH),git -C "$$work" apply "$(CORE_PATCH)";) \
 	$(CORE_RUN); \
 	check_archive() { \
-	  if [[ "$(CORE_NATIVE_STATIC)" = 1 && "$$(head -c 8 "$$1")" != '!<arch>' ]]; then \
+	  if [[ "$(CORE_FORCE_STATIC)" = 1 && "$$(head -c 8 "$$1")" != '!<arch>' ]]; then \
 	    printf 'Expected a static archive from %s, got %s\n' '$(CORE_KEY)' "$$1" >&2; exit 1; \
 	  fi; \
 	}; \

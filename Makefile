@@ -6,13 +6,13 @@ PORT_DIRS := $(sort $(patsubst ports/%/cmake/platform.cmake,%,$(wildcard ports/*
 PORTS := $(foreach id,$(PORT_DIRS),$(if $(wildcard ports/$(id)/Makefile),$(id)))
 BUILD_PORT = $(if $(filter $@,$(PORTS)),$@,$(PORT))
 PORT_DIR = ports/$(BUILD_PORT)
-export PLATFORM CORE CORE_INPUT EVENT_NAME
+export PLATFORM CORE CORE_INPUT EVENT_NAME STATIC
 export REGISTRY_MAKE := $(MAKE)
 
 .PHONY: help build clean image shell sdk loader side-module libretro upload-path metadata port-matrix ci-plan cd-plan cores-plan check-dropdowns $(PORTS)
 help:
 	@printf '%s\n' 'make <port> [CORE=<name>|CORE_LIB=<file>] [ROM=<file>] [VARIANT=<variant>]' \
-	  'make build PORT=<port> NATIVE=1' 'make -f Makefile.libretro PORT=<port> CORE=<name>' \
+	  'make build PORT=<port> NATIVE=1' 'make -f Makefile.libretro PORT=<port> CORE=<name> [STATIC=auto|0|1]' \
 	  'make -f Makefile.libretro CORE=<name> [STATIC=0|1]' 'make clean' 'Ports: $(PORTS)'
 
 clean:

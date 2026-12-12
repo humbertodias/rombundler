@@ -75,7 +75,7 @@ def supports(port, core, cores):
     return not port["method"] or port["method"] == method
 
 
-def select_pairs(ports, requested, cores, push=False, standalone=False):
+def select_pairs(ports, requested, cores, push=False, standalone=False, linkage="auto"):
     explicit = requested != "all" and not push
     default_cores = [select_core(requested, cores)] if explicit else cores
     for name, port in ports.items():
@@ -93,6 +93,11 @@ def select_pairs(ports, requested, cores, push=False, standalone=False):
             if standalone and core == "dummy":
                 continue
             if (standalone or core == "dummy" or port["bundle_core"]) and supports(port, core, cores):
+                if linkage == "1" and not port["bundle_core"]:
+                    if cores[core][0] != "make" or (core == "HAMOOPI" and name in ("macos", "windows")):
+                        if explicit and len(ports) == 1:
+                            raise ValueError(f"{core} has no static Libretro recipe for {name}.")
+                        continue
                 yield name, core
             elif explicit and len(ports) == 1:
                 if not standalone and port["has_core_build"] and not port["bundle_core"]:
@@ -153,9 +158,20 @@ def plan(action):
     if action == "cores-plan":
         if platform != "all" and not ports[platform]["has_core_build"]:
             raise ValueError(f"No libretro build for {platform}")
+        linkage = os.environ.get("STATIC") or "auto"
+        if linkage not in ("auto", "0", "1"):
+            raise ValueError("STATIC must be auto, 0, or 1")
+        if linkage == "0":
+            selected = {name: port for name, port in selected.items()
+                        if port["has_core_build"] and not port["bundle_core"]}
+            if not selected:
+                raise ValueError(f"STATIC=0 requires a platform that builds shared cores. Got {platform}.")
         by_port = {}
-        for name, core in select_pairs(selected, requested, cores, push=event == "push", standalone=True):
+        for name, core in select_pairs(selected, requested, cores, push=event == "push",
+                                       standalone=True, linkage=linkage):
             by_port.setdefault(name, []).append(core)
+        if not by_port and core_key(requested) != "DUMMY" and event != "push":
+            raise ValueError(f"No compatible platform for {requested} with STATIC={linkage}.")
         builds = [core_build(name, cores, selected) for name, cores in by_port.items()]
         print("builds=" + compact(builds))
         return

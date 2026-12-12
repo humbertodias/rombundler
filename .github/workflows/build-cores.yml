@@ -15,6 +15,9 @@ on:
       cores:
         required: true
         type: string
+      static:
+        type: string
+        default: auto
       upload_archive:
         type: boolean
         default: true
@@ -56,7 +59,8 @@ jobs:
           SKIP_DOCKER_BUILD: "1"
           PORT: ${{ inputs.port }}
           CORE: ${{ matrix.core }}
-        run: make -f Makefile.libretro ci-build PORT="$PORT" CORE="$CORE"
+          STATIC: ${{ inputs.static }}
+        run: make -f Makefile.libretro ci-build PORT="$PORT" CORE="$CORE" STATIC="$STATIC"
 
       - name: Locate core output
         if: inputs.upload_archive
@@ -64,9 +68,10 @@ jobs:
         env:
           PORT: ${{ inputs.port }}
           CORE: ${{ matrix.core }}
+          STATIC: ${{ inputs.static }}
         run: |
           set -euo pipefail
-          archive="$(make -f Makefile.libretro --no-print-directory -s upload-path PORT="$PORT" CORE="$CORE")"
+          archive="$(make -f Makefile.libretro --no-print-directory -s upload-path PORT="$PORT" CORE="$CORE" STATIC="$STATIC")"
           {
             echo 'path<<EOF'
             printf '%s\n' "$archive"

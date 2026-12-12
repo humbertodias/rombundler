@@ -127,9 +127,11 @@ make -f Makefile.libretro CORE=genesis_plus_gx STATIC=0
 make -f Makefile.libretro CORE=genesis_plus_gx STATIC=1
 ```
 
-The build finds the library produced by the core and stages it under `cores/<host>-native/`. `STATIC=0` is the default and selects `.dylib` on macOS, `.so` on Linux, and `.dll` on Windows for `core` in `config.ini`. The desktop Docker ports also accept explicit `STATIC=0`. Native `STATIC=1` selects `.a` for link-time use and requires a Make recipe that supports `STATIC_LINKING`. Build the archive with the toolchain for the frontend's target before passing it as `CORE_LIB`. Catalog entries with platform-specific recipes still use the corresponding port build.
+The native build stages the library under `cores/<host>-native/`. `STATIC=0` is the native default and selects `.dylib` on macOS, `.so` on Linux, and `.dll` on Windows for `core` in `config.ini`. For desktop builds, `STATIC=1` selects `.a` for link-time use and requires a Make recipe that supports `STATIC_LINKING`. Build the archive with the toolchain for the frontend's target before passing it as `CORE_LIB`.
 
-For HAMOOPI, `make -f Makefile.libretro CORE=hamoopi STATIC=1` applies a patch to the temporary source checkout to enable its static CMake target. The static package goes under `cores/<host>-native/hamoopi-static/` alongside the dynamic package in `hamoopi/`.
+In the GitHub Actions **Cores** workflow, the **static** dropdown defaults to `auto`, which uses each port's usual format. Select `0` for desktop shared libraries or `1` for static cores. When you select all platforms, the planner includes the platforms compatible with that format. The same selection applies to Docker builds from the command line, for example `make -f Makefile.libretro PORT=linux CORE=genesis STATIC=1`.
+
+For HAMOOPI, desktop `STATIC=1` applies a patch to the temporary source checkout to enable its static CMake target. Use a native toolchain or select Linux with Docker. The build stores the static package in `hamoopi-static/` alongside the shared package in `hamoopi/`.
 
 ### Desktop
 

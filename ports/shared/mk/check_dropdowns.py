@@ -41,7 +41,7 @@ def main():
     expected = {
         "ci": {"platform": platforms},
         "cd": {"platform": platforms, "core": cores},
-        "cores": {"platform": core_platforms, "core": cores},
+        "cores": {"platform": core_platforms, "core": cores, "static": {"auto", "0", "1"}},
     }
 
     errors = []

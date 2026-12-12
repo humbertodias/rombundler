@@ -34,6 +34,15 @@ on:
           - xbox
           - xbox360
           - zeebo
+      static:
+        description: "Libretro linkage (auto = platform default, 0 = shared, 1 = static)"
+        type: choice
+        required: true
+        default: auto
+        options:
+          - auto
+          - '0'
+          - '1'
       core:
         description: "Libretro core (dummy = skip; all = all compatible cores)"
         type: choice
@@ -170,7 +179,7 @@ on:
       - .github/workflows/build-cores.yml
 
 concurrency:
-  group: cores-${{ github.workflow }}-${{ github.ref }}-${{ inputs.platform || 'all' }}-${{ inputs.core || 'dummy' }}
+  group: cores-${{ github.workflow }}-${{ github.ref }}-${{ inputs.platform || 'all' }}-${{ inputs.core || 'dummy' }}-${{ inputs.static || 'auto' }}
   cancel-in-progress: true
 
 jobs:
@@ -187,6 +196,7 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           CORE_INPUT: ${{ inputs.core || 'dummy' }}
           PLATFORM: ${{ inputs.platform || 'all' }}
+          STATIC: ${{ inputs.static || 'auto' }}
         run: make --no-print-directory -s cores-plan >> "$GITHUB_OUTPUT"
 
   build:
@@ -203,3 +213,4 @@ jobs:
       runner: ${{ matrix.runner }}
       docker_platforms: ${{ matrix.docker_platforms }}
       cores: ${{ matrix.cores }}
+      static: ${{ inputs.static || 'auto' }}
