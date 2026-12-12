@@ -208,4 +208,23 @@ CI: [`.github/workflows/cores.yml`](.github/workflows/cores.yml) — manual runs
 
 Manual [CI](.github/workflows/ci.yml) and [CD](.github/workflows/cd.yml) runs offer `platform`, `core`, and `static` dropdowns. CI defaults to platform `all` with the `dummy` core. CD defaults to `ps5` with the HAMOOPI core. To bundle HAMOOPI, select `linux`, `macos`, `windows`, `switch`, `ps4`, or `ps5`. Push, pull request, and release builds continue to target all platforms with the demo core. The CD job for WASM side modules runs for `wasm`, `all`, and releases.
 
-Per-port notes: [Desktop](ports/shared/docs/desktop.md), [ports/switch/docs/switch.md](ports/switch/docs/switch.md), [ports/vita/docs/vita.md](ports/vita/docs/vita.md), [ports/ps4/docs/ps4.md](ports/ps4/docs/ps4.md), [ports/ps5/docs/ps5.md](ports/ps5/docs/ps5.md), [ports/wasm/docs/wasm.md](ports/wasm/docs/wasm.md).
+## Platform guides
+
+- [Desktop](ports/shared/docs/desktop.md) (Linux, Windows, macOS)
+- [Android](ports/android/docs/android.md)
+- [Nintendo Switch](ports/switch/docs/switch.md)
+- [PlayStation Portable](ports/psp/docs/psp.md)
+- [PlayStation Vita](ports/vita/docs/vita.md)
+- [iOS](ports/ios/docs/ios.md)
+- [Pandora](ports/pandora/docs/pandora.md)
+- [Xbox 360](ports/xbox360/docs/xbox360.md)
+- [Dreamcast](ports/dreamcast/docs/dreamcast.md)
+- [Xbox](ports/xbox/docs/xbox.md)
+- [Nintendo Wii](ports/wii/docs/wii.md)
+- [Zeebo](ports/zeebo/docs/zeebo.md)
+- [PlayStation 2](ports/ps2/docs/ps2.md)
+- [PlayStation 3](ports/ps3/docs/ps3.md)
+- [PlayStation 4](ports/ps4/docs/ps4.md)
+- [PlayStation 5](ports/ps5/docs/ps5.md)
+- [tvOS](ports/tvos/docs/tvos.md)
+- [WebAssembly](ports/wasm/docs/wasm.md)
