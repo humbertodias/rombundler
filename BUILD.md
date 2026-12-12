@@ -25,7 +25,7 @@ From the repository root, `make psp` and `make build PORT=psp` are shortcuts for
 
 Run `make libretro PORT=<port> CORE=<name>` to compile a supported core from [`cores.env`](cores.env) in the port's toolchain image. Android, iOS, Linux, macOS, PS3, tvOS, Windows, Xbox, Xbox 360 and Zeebo support `fceumm`. The Cores workflow uses the same recipes.
 
-Ports that link static cores accept `CORE=<name>` in the frontend build or `CORE_LIB` for a prebuilt archive. For desktop builds, build the frontend and the core separately. The core build writes a `.dylib`, `.so` or `.dll` under `cores/<port>/`. Copy it into the frontend bundle and set `core` in `config.ini` to load it at runtime. [Desktop guide](ports/shared/docs/desktop.md)
+Ports that link static cores accept `CORE=<name>` in the frontend build or `CORE_LIB` for a prebuilt archive. On macOS, `make build PORT=macos CORE=hamoopi` or the equivalent CD selection bundles the `.dylib` and the HAMOOPI assets and sets the paths in `config.ini`. For a separate desktop core build, copy the library from `cores/<port>/` into the frontend bundle and set `core` in `config.ini`. [Desktop guide](ports/shared/docs/desktop.md)
 
 Cores uses the default target for each port. The macOS Genesis Plus GX build produces `cores/macos/genesis_plus_gx_libretro_x86_64.dylib` by default. Pass `VARIANT=arm64` on Apple Silicon to build `genesis_plus_gx_libretro_arm64.dylib`. For an iOS or tvOS simulator core, pass `VARIANT=simulator`.
 

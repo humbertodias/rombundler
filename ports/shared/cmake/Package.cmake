@@ -1,5 +1,5 @@
 # Shared frontend target + dist folder. Call after ROMBUNDLER_PLATFORM_* and
-# ROMBUNDLER_INSTALL_* are set. FILES are extra copies next to README/COPYING/INSTALL.md.
+# ROMBUNDLER_INSTALL_* are set. FILES and DIRECTORIES are copied into the bundle.
 
 function (rombundler_add_frontend)
   add_executable (rombundler ${ROMBUNDLER_SOURCES} ${ROMBUNDLER_PLATFORM_SOURCES})
@@ -37,7 +37,7 @@ function (rombundler_select_rom requested_rom path_out extension_out)
 endfunction ()
 
 function (rombundler_package_dist)
-  cmake_parse_arguments (P "" "COMMENT" "FILES" ${ARGN})
+  cmake_parse_arguments (P "" "COMMENT" "FILES;DIRECTORIES" ${ARGN})
   if (NOT P_COMMENT)
     set (P_COMMENT "Staging dist/${BUNDLE_NAME}")
   endif ()
@@ -61,6 +61,10 @@ function (rombundler_package_dist)
   )
   foreach (_f IN LISTS P_FILES)
     list (APPEND _cmds COMMAND "${CMAKE_COMMAND}" -E copy "${_f}" "${STAGE_DIR}/")
+  endforeach ()
+  foreach (_dir IN LISTS P_DIRECTORIES)
+    get_filename_component (_name "${_dir}" NAME)
+    list (APPEND _cmds COMMAND "${CMAKE_COMMAND}" -E copy_directory "${_dir}" "${STAGE_DIR}/${_name}")
   endforeach ()
   list (APPEND _cmds
     COMMAND "${CMAKE_COMMAND}" -E copy "${CMAKE_BINARY_DIR}/INSTALL.md" "${STAGE_DIR}/"

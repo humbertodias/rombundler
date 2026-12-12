@@ -42,4 +42,4 @@ prepare-image: $(if $(filter 1,$(SKIP_DOCKER_BUILD)),,image)
 endif
 
 metadata:
-	@printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' '$(PORT)' '$(CI_ROWS)' '$(CORE_EXCLUDE)' '$(PORT_PUSH_CORES)' '$(PORT_MAKE_PLATFORM)' '$(CORE_REQUIRED_METHOD)' '$(PORT_CORE_SHARED_EXT)' '$(CORE_TOOLCHAIN_CONFIG)'
+	@printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' '$(PORT)' '$(CI_ROWS)' '$(CORE_EXCLUDE)' '$(PORT_PUSH_CORES)' '$(PORT_MAKE_PLATFORM)' '$(CORE_REQUIRED_METHOD)' '$(PORT_CORE_SHARED_EXT)' '$(CORE_TOOLCHAIN_CONFIG)' '$(PORT_BUNDLE_SHARED_CORE)'

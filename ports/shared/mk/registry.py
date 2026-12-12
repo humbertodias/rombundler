@@ -19,9 +19,9 @@ def read_ports():
     ports = {}
     artifacts = set()
     for line in metadata.splitlines():
-        port, rows, exclude, push, core_platform, method, shared_ext, toolchain_config = line.split("\t")
+        port, rows, exclude, push, core_platform, method, shared_ext, toolchain_config, bundle_shared = line.split("\t")
         has_core_build = bool(core_platform)
-        bundle_core = has_core_build and not shared_ext
+        bundle_core = has_core_build and (not shared_ext or bundle_shared == "1")
         entries = []
         for row in rows.split():
             artifact, runner, variant, timeout, docker_platform = row.split("|")
@@ -34,7 +34,8 @@ def read_ports():
         if not entries:
             raise ValueError(f"No CI targets defined for {port}")
         ports[port] = dict(entries=entries, exclude=exclude.split(), push=push.split(),
-                           has_core_build=has_core_build, bundle_core=bundle_core, method=method,
+                           has_core_build=has_core_build, bundle_core=bundle_core,
+                           shared_core=bool(shared_ext), method=method,
                            toolchain_config=set(toolchain_config.split()))
     return ports
 
@@ -93,7 +94,7 @@ def select_pairs(ports, requested, cores, push=False, standalone=False, linkage=
             if standalone and core == "dummy":
                 continue
             if (standalone or core == "dummy" or port["bundle_core"]) and supports(port, core, cores):
-                if linkage == "1" and not port["bundle_core"]:
+                if linkage == "1" and port["shared_core"]:
                     if cores[core][0] != "make" or (core == "HAMOOPI" and name == "windows"):
                         if explicit and len(ports) == 1:
                             raise ValueError(f"{core} has no static Libretro recipe for {name}.")
@@ -163,7 +164,7 @@ def plan(action):
             raise ValueError("STATIC must be auto, 0, or 1")
         if linkage == "0":
             selected = {name: port for name, port in selected.items()
-                        if port["has_core_build"] and not port["bundle_core"]}
+                        if port["has_core_build"] and port["shared_core"]}
             if not selected:
                 raise ValueError(f"STATIC=0 requires a platform that builds shared cores. Got {platform}.")
         by_port = {}

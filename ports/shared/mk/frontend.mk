@@ -38,7 +38,7 @@ endif
 export CORE CORE_LIB ROM ROMBUNDLER_CORE_NAME PORT_ROM_VAR PORT_CORE_PACKAGE_VAR MAKE_FLAGS
 
 # The build recipe also runs CMake, so suppress the whole recipe on make -n.
-LIBRETRO_MAKE = $(MAKE) --no-print-directory -C "$(ROOT)" -f Makefile.libretro PORT="$(PORT)"
+LIBRETRO_MAKE = $(MAKE) --no-print-directory -C "$(ROOT)" -f Makefile.libretro PORT="$(PORT)" $(if $(filter 1,$(PORT_BUNDLE_SHARED_CORE)),STATIC=0)
 POST_BUILD = $(MAKE) --no-print-directory -f "$(FRONTEND_MAKEFILE)" $(PORT_POST_BUILD)
 
 .PHONY: build shell sdk validate artifact-path
@@ -49,7 +49,7 @@ validate:
 	@set -eu; cd "$(INPUT_DIR)"; \
 	if [ "$$CORE" != dummy ] && [ -n "$$CORE_LIB" ]; then echo 'Use CORE or CORE_LIB individually' >&2; exit 1; fi; \
 	if [ "$$CORE" != dummy ] && [ -z "$(PORT_MAKE_PLATFORM)" ]; then echo 'No Libretro build configured for $(PORT). See BUILD.md for how to use external cores.' >&2; exit 1; fi; \
-	if [ "$$CORE" != dummy ] && [ -n "$(PORT_CORE_SHARED_EXT)" ]; then echo 'Run make libretro PORT=$(PORT) CORE='"$$CORE"' and set core in config.ini.' >&2; exit 1; fi; \
+	if [ "$$CORE" != dummy ] && [ -n "$(PORT_CORE_SHARED_EXT)" ] && [ "$(PORT_BUNDLE_SHARED_CORE)" != 1 ]; then echo 'Run make libretro PORT=$(PORT) CORE='"$$CORE"' and set core in config.ini.' >&2; exit 1; fi; \
 	if [ "$(NATIVE)" = 1 ] && [ "$$CORE" != dummy ]; then echo 'For NATIVE=1, build the core separately and pass its archive as CORE_LIB' >&2; exit 1; fi; \
 	if [ -n "$$ROM" ] && [ -z "$$PORT_ROM_VAR" ]; then echo 'ROM is unavailable for $(PORT)' >&2; exit 1; fi; \
 	for asset in "$$CORE_LIB" "$$ROM"; do \
@@ -84,7 +84,7 @@ build: $(CMAKE_PREPARE)
 	  fi; \
 	  parent=$$(dirname "$$core"); package_root=$$(dirname "$$parent"); \
 	  core_path="$$core"; \
-	  if [ -n "$$PORT_CORE_PACKAGE_VAR" ] && [ "$$(basename "$$parent")" = cores ] && [ -d "$$package_root/system" ]; then \
+	  if [ -n "$${PORT_CORE_PACKAGE_VAR}$(PORT_BUNDLE_SHARED_CORE)" ] && [ "$$(basename "$$parent")" = cores ] && [ -d "$$package_root/system" ]; then \
 	    package="$$package_root"; \
 	  fi; \
 	  if [ "$(NATIVE)" != 1 ]; then \

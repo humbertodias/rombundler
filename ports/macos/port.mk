@@ -5,6 +5,7 @@ CI_ROWS := macos-x86_64|ubuntu-24.04|x86_64|180|linux/amd64 macos-arm64|ubuntu-2
 
 PORT_PUSH_CORES := fceumm
 PORT_CORE_SHARED_EXT := dylib
+PORT_BUNDLE_SHARED_CORE := 1
 
 PORT_MAKE_PLATFORM := osx
 MACOS_CORE_ARCH = $(if $(filter arm64 aarch64,$(VARIANT)),arm64,x86_64)
