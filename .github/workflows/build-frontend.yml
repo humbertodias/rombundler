@@ -57,6 +57,17 @@ jobs:
           cache-from: type=gha,scope=rombundler-${{ matrix.platform }}
           cache-to: type=gha,mode=max,scope=rombundler-${{ matrix.platform }}
 
+      - name: Cache Android Gradle dependencies
+        if: matrix.platform == 'android'
+        uses: actions/cache@v5
+        with:
+          path: |
+            build/android/gradle-cache/caches/modules-2/files-2.1
+            build/android/gradle-cache/caches/modules-2/metadata-*
+          key: android-gradle-${{ runner.os }}-${{ hashFiles('ports/android/Dockerfile') }}-${{ hashFiles('ports/android/packaging/gradle/**/*.gradle', 'ports/android/packaging/gradle/**/gradle.properties') }}
+          restore-keys: |
+            android-gradle-${{ runner.os }}-${{ hashFiles('ports/android/Dockerfile') }}-
+
       - name: Build
         id: build
         env:
